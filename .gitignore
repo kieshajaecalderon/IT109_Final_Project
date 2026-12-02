@@ -28,3 +28,18 @@ Thumbs.db
 
 cookies.txt
 desktop.ini
+
+# Backend (Laravel)
+Backend/vendor/
+Backend/node_modules/
+Backend/public/build/
+Backend/public/hot
+Backend/public/storage
+Backend/storage/*.key
+Backend/.phpunit.cache/
+
+# Frontend (Next.js)
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/next-env.d.ts
