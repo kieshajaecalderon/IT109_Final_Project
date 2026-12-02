@@ -30,13 +30,13 @@ cookies.txt
 desktop.ini
 
 # Backend (Laravel)
-Backend/vendor/
-Backend/node_modules/
-Backend/public/build/
-Backend/public/hot
-Backend/public/storage
-Backend/storage/*.key
-Backend/.phpunit.cache/
+backend/vendor/
+backend/node_modules/
+backend/public/build/
+backend/public/hot
+backend/public/storage
+backend/storage/*.key
+backend/.phpunit.cache/
 
 # Frontend (Next.js)
 frontend/node_modules/
