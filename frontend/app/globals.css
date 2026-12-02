@@ -1,0 +1,51 @@
+@import "tailwindcss";
+
+:root {
+  --background: #F8F7F0;
+  --foreground: #303522;
+  --primary: #9AB17A;
+  --primary-light: #C3CC9B;
+  --soft-beige: #E4DFB5;
+  --warm-cream: #FBE8CE;
+  --green-dark: #52643D;
+  --green-muted: #718653;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-body);
+  --font-heading: var(--font-heading);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-body), sans-serif;
+}
+
+h1,
+h2,
+h3,
+h4,
+.font-heading {
+  font-family: var(--font-heading), serif;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  background: var(--primary-light);
+  color: var(--foreground);
+}

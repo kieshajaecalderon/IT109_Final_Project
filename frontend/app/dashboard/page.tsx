@@ -1,0 +1,119 @@
+
+"use client";
+
+import Link from "next/link";
+import { useCart } from "@/components/cart/CartProvider";
+
+export default function CustomerDashboard() {
+  const { itemCount } = useCart();
+
+  const stats = [
+    { label: "Total Orders", value: "0" },
+    { label: "Active Orders", value: "0" },
+    { label: "Completed Orders", value: "0" },
+  ];
+
+  return (
+    <main className="min-h-screen bg-[#F8F7F0] px-6 py-12 text-[#303522]">
+      <div className="mx-auto max-w-7xl">
+        {/* Welcome Section */}
+        <section className="mb-10">
+          <p className="mb-2 text-sm font-semibold uppercase tracking-[0.2em] text-[#718653]">
+            Customer Dashboard
+          </p>
+          <h1 className="font-[var(--font-cormorant)] text-4xl font-bold md:text-5xl">
+            Welcome Back!
+          </h1>
+          <p className="mt-3 text-sm text-[#77796D] md:text-base">
+            Discover meals, manage your orders, and enjoy convenient campus
+            dining.
+          </p>
+        </section>
+
+        {/* Quick Actions */}
+        <section className="mb-10 grid gap-4 sm:grid-cols-2">
+          <Link
+            href="/canteens"
+            className="rounded-2xl bg-[#52643D] p-6 text-white transition hover:bg-[#718653]"
+          >
+            <h2 className="text-xl font-bold">Explore Canteens</h2>
+            <p className="mt-2 text-sm text-white/80">
+              Browse campus canteens and discover available meals.
+            </p>
+            <span className="mt-5 inline-block text-sm font-bold">
+              Browse Now →
+            </span>
+          </Link>
+
+          <Link
+            href="/cart"
+            className="rounded-2xl border border-[#D8DCCB] bg-white p-6 transition hover:border-[#9AB17A]"
+          >
+            <h2 className="text-xl font-bold">My Cart</h2>
+            <p className="mt-2 text-sm text-[#77796D]">
+              Review the meals you selected before checkout.
+            </p>
+            <span className="mt-5 inline-block text-sm font-bold text-[#52643D]">
+              View Cart ({itemCount}) →
+            </span>
+          </Link>
+        </section>
+
+        {/* Order Statistics */}
+        <section className="mb-10">
+          <h2 className="mb-5 font-[var(--font-cormorant)] text-3xl font-bold">
+            Order Overview
+          </h2>
+
+          <div className="grid gap-4 sm:grid-cols-3">
+            {stats.map((stat) => (
+              <div
+                key={stat.label}
+                className="rounded-2xl border border-[#E5E5D9] bg-white p-6"
+              >
+                <p className="text-sm text-[#77796D]">{stat.label}</p>
+                <p className="mt-3 text-3xl font-bold text-[#52643D]">
+                  {stat.value}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Recent Orders */}
+        <section className="rounded-2xl border border-[#E5E5D9] bg-white p-6 md:p-8">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="font-[var(--font-cormorant)] text-3xl font-bold">
+                Recent Orders
+              </h2>
+              <p className="mt-1 text-sm text-[#77796D]">
+                Keep track of your latest food orders.
+              </p>
+            </div>
+
+            <Link
+              href="/orders"
+              className="text-sm font-bold text-[#52643D] hover:underline"
+            >
+              View All Orders →
+            </Link>
+          </div>
+
+          <div className="py-12 text-center">
+            <p className="text-lg font-semibold">No orders yet</p>
+            <p className="mt-2 text-sm text-[#77796D]">
+              Your orders will appear here once you start ordering.
+            </p>
+            <Link
+              href="/canteens"
+              className="mt-5 inline-block rounded-full bg-[#52643D] px-6 py-3 text-sm font-bold text-white transition hover:bg-[#718653]"
+            >
+              Start Ordering
+            </Link>
+          </div>
+        </section>
+      </div>
+    </main>
+  );
+}

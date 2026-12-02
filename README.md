@@ -1,247 +1,114 @@
-# Canteen Hub API
+# Canteen Hub – Frontend
 
 **IT 109 – Final Project**
 
-A RESTful backend API for Canteen Hub, a canteen ordering and management system designed to connect customers with campus canteens.
+Canteen Hub is a campus canteen ordering and management platform that connects customers with campus canteens.
 
-## Project Overview
-
-Canteen Hub allows users to browse canteens, explore available menu items, manage shopping carts, and prepare orders through a centralized platform.
-
-This repository contains the backend implementation, built with Laravel. It provides API endpoints for authentication, user profiles, addresses, canteens, menu items, and shopping cart management.
+This branch contains the Next.js frontend application. The Laravel backend is maintained separately in the `backend` and `develop` branches.
 
 ## Technology Stack
 
-| Technology | Purpose |
-|---|---|
-| PHP | Backend programming language |
-| Laravel | Backend framework |
-| MySQL | Relational database |
-| Laravel Sanctum | API token authentication |
-| Laravel Socialite | Google OAuth integration |
-| Google OAuth 2.0 | User authentication |
-| REST API | Frontend-backend communication |
+- Next.js 16
+- React 19
+- TypeScript
+- Tailwind CSS
+- Node.js and npm
 
-## Implemented Features
+## Features
 
-### 1. Authentication
-- Google OAuth 2.0 authentication
-- Laravel Sanctum personal access tokens
-- Authentication code exchange
-- Protected API routes
-- Authenticated user information
-
-### 2. User Management
-- User profile retrieval and management
-- User profile information
-- Address management
-
-### 3. Geographic Data
-- Philippine region information
-- Province information
-- City and municipality information
-- Barangay information
-- Geographic address selection
-
-### 4. Canteen Management
-- Canteen categories
-- Canteen listing
-- Canteen information retrieval
-- Canteen management endpoints
-
-### 5. Menu Management
-- Menu item listing
-- Menu item creation and management
-- Menu item details
-- Availability management
-- Pricing and preparation time information
-
-### 6. Shopping Cart
-- Cart retrieval
-- Add items to cart
-- Cart item management
-- Quantity management
+- User registration and login interface
+- Google OAuth sign-in integration
+- Customer dashboard
+- Canteen browsing and menu viewing
+- Shopping cart
+- Checkout interface
+- Order management
+- Vendor dashboard and menu management
+- Runner dashboard and delivery management
+- Admin dashboard and management pages
 
 ## Requirements
 
-Before installing the project, make sure you have:
-
-- PHP 8.2 or later (compatible with the installed Laravel version)
-- Composer
-- MySQL
+- Node.js
+- npm
 - Git
-- Node.js and npm (only if frontend assets are needed)
+- Laravel backend running locally for API integration
 
-## Installation Guide
+## Installation
 
-### 1. Clone the repository
+Clone the repository:
 
 ```bash
 git clone https://github.com/kieshajaecalderon/IT109_Final_Project.git
 ```
 
-### 2. Navigate to the backend directory
+Navigate to the frontend directory:
 
 ```bash
-cd IT109_Final_Project
+cd IT109_Final_Project/frontend
 ```
 
-If the repository contains the Laravel backend at its root, continue with the next step.
-
-### 3. Install dependencies
+Install dependencies:
 
 ```bash
-composer install
+npm install
 ```
 
-### 4. Create the environment file
-
-```bash
-cp .env.example .env
-```
-
-On Windows Command Prompt, you can use:
-
-```cmd
-copy .env.example .env
-```
-
-### 5. Generate the application key
-
-```bash
-php artisan key:generate
-```
-
-### 6. Configure the database
-
-Update your `.env` file with your local MySQL database credentials.
+Create a `.env.local` file inside `frontend/`:
 
 ```env
-DB_CONNECTION=mysql
-DB_HOST=127.0.0.1
-DB_PORT=3306
-DB_DATABASE=canteen_hub
-DB_USERNAME=root
-DB_PASSWORD=
+NEXT_PUBLIC_API_URL=http://localhost:8000
 ```
 
-Create the database in MySQL before running migrations.
-
-### 7. Configure Google OAuth
-
-Set up your Google OAuth credentials in the Google Cloud Console.
-
-Configure the required environment variables in `.env` according to the project's authentication configuration.
-
-**Important:** Never commit `.env` or expose Google OAuth client secrets, application keys, or access tokens.
-
-### 8. Run database migrations
+## Running the Development Server
 
 ```bash
-php artisan migrate
+npm run dev
 ```
 
-### 9. Start the Laravel development server
+Open http://localhost:3000.
+
+## Production Build
 
 ```bash
-php artisan serve
+npm run build
 ```
-
-The backend API will be available at:
-
-```text
-http://localhost:8000
-```
-
-## API Information
-
-**Base URL:**
-
-```text
-http://localhost:8000/api/v1
-```
-
-### Main API Modules
-
-| Module | Description |
-|---|---|
-| Authentication | Google OAuth and Sanctum authentication |
-| User | Authenticated user information |
-| Profiles | User profile management |
-| Addresses | User address management |
-| Geographic Data | Philippine geographic information |
-| Categories | Canteen category management |
-| Canteens | Canteen information and management |
-| Menu Items | Menu item management |
-| Cart | Shopping cart and cart item management |
-
-For the exact HTTP methods, route paths, request parameters, and response formats, refer to the Laravel route definitions in `routes/api.php`.
-
-## API Testing
-
-You can test the API using:
-
-- Postman
-- Insomnia
-- cURL
-- Browser (for accessible GET endpoints)
-
-Example:
-
-```bash
-curl http://localhost:8000/api/v1/canteens
-```
-
-For protected endpoints, include the Sanctum bearer token:
-
-```http
-Authorization: Bearer YOUR_ACCESS_TOKEN
-Accept: application/json
-```
-
-## Git Branching Strategy
-
-The project uses the following branches:
-
-| Branch | Purpose |
-|---|---|
-| `main` | Stable production-ready version |
-| `develop` | Main integration branch |
-| `backend` | Backend API development |
-
-New features should be developed in separate feature branches and integrated into `develop` through Pull Requests.
 
 ## Project Structure
 
 ```text
-canteen-hub-api/
+frontend/
 ├── app/
-│   ├── Http/
-│   │   ├── Controllers/
-│   │   └── Middleware/
-│   └── Models/
-├── bootstrap/
-├── config/
-├── database/
-│   ├── migrations/
-│   ├── seeders/
-│   └── factories/
-├── routes/
-│   ├── api.php
-│   └── web.php
-├── storage/
-├── tests/
-├── .env.example
-├── composer.json
-└── README.md
+├── components/
+├── lib/
+├── public/
+├── package.json
+├── package-lock.json
+└── next.config.ts
 ```
 
-## Development Team
+## Backend Integration
 
-**Course:** IT 109
+The frontend communicates with the Laravel REST API.
 
+Default backend URL: `http://localhost:8000`
+
+API base URL: `http://localhost:8000/api/v1`
+
+Google sign-in redirects users to the backend OAuth endpoint.
+
+## Git Branches
+
+| Branch | Purpose |
+|---|---|
+| `main` | Stable project version |
+| `develop` | Main integration branch |
+| `backend` | Laravel backend development |
+| `feature/frontend` | Next.js frontend development |
+
+## Academic Information
+
+**Course:** IT 109  
 **Project:** Canteen Hub – Final Project
 
-## License
-
-This project was developed for academic purposes as part of the IT 109 Final Project.
+Developed for academic purposes.
