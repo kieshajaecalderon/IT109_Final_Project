@@ -1,7 +1,9 @@
-
 "use client";
 
 import { useState } from "react";
+
+const API_BASE_URL =
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -10,6 +12,7 @@ export default function LoginPage() {
   const [rememberMe, setRememberMe] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [googleLoading, setGoogleLoading] = useState(false);
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -27,7 +30,17 @@ export default function LoginPage() {
     }
 
     setMessage(
-      "Your details are valid. Login will be connected once the backend authentication API is ready."
+      "Your details are valid. Email and password authentication is not yet connected to the backend."
+    );
+  };
+
+  const handleGoogleLogin = () => {
+    setError("");
+    setMessage("");
+    setGoogleLoading(true);
+
+    window.location.assign(
+      `${API_BASE_URL}/api/v1/auth/google`
     );
   };
 
@@ -258,14 +271,12 @@ export default function LoginPage() {
               <div className="h-px flex-1 bg-[#E8E6D9]" />
             </div>
 
+            {/* Google Sign-In */}
             <button
               type="button"
-              onClick={() =>
-                setMessage(
-                  "Google Sign-In will be available once the authentication integration is completed."
-                )
-              }
-              className="flex w-full items-center justify-center gap-3 rounded-full border border-[#E4E5D9] bg-white px-6 py-3.5 text-sm font-bold text-[#303522] transition hover:border-[#9AB17A] hover:bg-[#F8F7F0]"
+              onClick={handleGoogleLogin}
+              disabled={googleLoading}
+              className="flex w-full items-center justify-center gap-3 rounded-full border border-[#E4E5D9] bg-white px-6 py-3.5 text-sm font-bold text-[#303522] transition hover:border-[#9AB17A] hover:bg-[#F8F7F0] disabled:cursor-not-allowed disabled:opacity-60"
             >
               <svg viewBox="0 0 48 48" className="h-5 w-5" aria-hidden="true">
                 <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z" transform="translate(0 5)" />
@@ -273,7 +284,8 @@ export default function LoginPage() {
                 <path fill="#FBBC05" d="M10.53 28.59a14.4 14.4 0 0 1-.75-4.59c0-1.59.27-3.13.75-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.88.93 7.56 2.56 10.78l7.97-6.19Z" />
                 <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.81l-7.72-5.99c-2.14 1.45-4.89 2.3-8.18 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48Z" transform="translate(0 -5)" />
               </svg>
-              Continue with Google
+
+              {googleLoading ? "Redirecting to Google..." : "Continue with Google"}
             </button>
 
             <p className="mt-8 text-center text-sm text-[#777B6C]">
