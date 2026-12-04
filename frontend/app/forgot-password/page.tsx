@@ -2,10 +2,11 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 
 function CanteenHubLogo({ mobile = false }: { mobile?: boolean }) {
   return (
-    <a href="/" className="flex items-center gap-3">
+    <Link href="/" className="flex items-center gap-3">
       <div
         className={`flex h-12 w-12 items-center justify-center rounded-2xl ${
           mobile
@@ -39,7 +40,7 @@ function CanteenHubLogo({ mobile = false }: { mobile?: boolean }) {
           Hub
         </span>
       </span>
-    </a>
+    </Link>
   );
 }
 
@@ -53,15 +54,19 @@ export default function ForgotPasswordPage() {
     setError("");
     setMessage("");
 
-    if (!email.trim()) {
+    const trimmedEmail = email.trim();
+
+    if (!trimmedEmail) {
       setError("Please enter your email address.");
       return;
     }
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
       setError("Please enter a valid email address.");
       return;
     }
+
+    setEmail(trimmedEmail);
 
     setMessage(
       "Your email is valid. Password reset will be available once the backend integration is ready."
@@ -108,6 +113,7 @@ export default function ForgotPasswordPage() {
         <section className="flex items-center justify-center px-6 py-12 sm:px-12 lg:px-14">
           <div className="w-full max-w-md">
 
+            {/* Mobile Logo */}
             <div className="mb-10 lg:hidden">
               <CanteenHubLogo mobile />
             </div>
@@ -143,6 +149,7 @@ export default function ForgotPasswordPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@example.com"
+                  required
                   className="w-full rounded-xl border border-[#E4E5D9] bg-[#FBFBF7] px-4 py-3.5 text-sm text-[#303522] outline-none transition placeholder:text-[#A4A695] focus:border-[#718653] focus:ring-4 focus:ring-[#9AB17A]/15"
                 />
               </div>
@@ -175,12 +182,12 @@ export default function ForgotPasswordPage() {
 
             <p className="mt-8 text-center text-sm text-[#777B6C]">
               Remember your password?{" "}
-              <a
+              <Link
                 href="/login"
                 className="font-extrabold text-[#52643D] transition hover:text-[#718653]"
               >
                 Back to Login
-              </a>
+              </Link>
             </p>
 
             <p className="mt-6 text-center font-heading text-lg italic text-[#718653] lg:hidden">

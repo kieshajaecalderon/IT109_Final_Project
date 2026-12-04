@@ -6,26 +6,26 @@ import Link from "next/link";
 const stats = [
   {
     label: "Total Users",
-    value: "1,248",
-    description: "Registered platform users",
+    value: "—",
+    description: "User statistics are not available yet",
     icon: "👥",
   },
   {
     label: "Registered Canteens",
-    value: "12",
-    description: "Canteens on the platform",
+    value: "—",
+    description: "Canteen statistics are not available yet",
     icon: "🏪",
   },
   {
     label: "Total Orders",
-    value: "856",
-    description: "Orders recorded",
+    value: "—",
+    description: "Order statistics are not available yet",
     icon: "📦",
   },
   {
     label: "Active Runners",
-    value: "35",
-    description: "Available delivery runners",
+    value: "—",
+    description: "Runner statistics are not available yet",
     icon: "🛵",
   },
 ];
@@ -54,30 +54,6 @@ const managementLinks = [
   },
 ];
 
-const recentOrders = [
-  {
-    id: "CH-2026-025",
-    customer: "Juan Dela Cruz",
-    canteen: "Canteen in EDUC",
-    total: 105,
-    status: "Preparing",
-  },
-  {
-    id: "CH-2026-024",
-    customer: "Maria Santos",
-    canteen: "Boffo",
-    total: 110,
-    status: "Out for Delivery",
-  },
-  {
-    id: "CH-2026-023",
-    customer: "Pedro Reyes",
-    canteen: "Canteen in BBC",
-    total: 90,
-    status: "Delivered",
-  },
-];
-
 export default function AdminDashboardPage() {
   return (
     <main className="min-h-screen bg-[#F8F7F0] px-4 py-10 text-[#303522] sm:px-6 lg:px-10">
@@ -88,9 +64,11 @@ export default function AdminDashboardPage() {
             <p className="mb-2 text-sm font-semibold uppercase tracking-[0.2em] text-[#718653]">
               CanteenHub Administration
             </p>
+
             <h1 className="font-serif text-4xl font-bold sm:text-5xl">
               Admin Dashboard
             </h1>
+
             <p className="mt-3 text-sm text-[#777B68]">
               Manage users, canteens, and platform activities in one place.
             </p>
@@ -110,8 +88,9 @@ export default function AdminDashboardPage() {
             <h2 className="font-serif text-2xl font-bold">
               Platform Overview
             </h2>
+
             <p className="mt-1 text-sm text-[#777B68]">
-              A quick look at the platform's activity.
+              An overview of platform activity and performance.
             </p>
           </div>
 
@@ -123,12 +102,18 @@ export default function AdminDashboardPage() {
               >
                 <div className="mb-5 flex items-center justify-between">
                   <span className="text-3xl">{stat.icon}</span>
+
                   <span className="rounded-full bg-[#EEF3E8] px-3 py-1 text-xs font-semibold text-[#52643D]">
                     Overview
                   </span>
                 </div>
+
                 <p className="text-sm text-[#777B68]">{stat.label}</p>
-                <p className="mt-2 text-3xl font-bold">{stat.value}</p>
+
+                <p className="mt-2 text-3xl font-bold tabular-nums">
+                  {stat.value}
+                </p>
+
                 <p className="mt-2 text-xs text-[#929582]">
                   {stat.description}
                 </p>
@@ -143,6 +128,7 @@ export default function AdminDashboardPage() {
             <h2 className="font-serif text-2xl font-bold">
               Management Center
             </h2>
+
             <p className="mt-1 text-sm text-[#777B68]">
               Choose an area to manage.
             </p>
@@ -182,8 +168,9 @@ export default function AdminDashboardPage() {
               <h2 className="font-serif text-2xl font-bold">
                 Recent Platform Orders
               </h2>
+
               <p className="mt-1 text-sm text-[#777B68]">
-                A preview of recent transactions.
+                Review the latest transactions across the platform.
               </p>
             </div>
 
@@ -195,47 +182,29 @@ export default function AdminDashboardPage() {
             </Link>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[650px] text-left text-sm">
-              <thead className="bg-[#F8F7F0] text-xs uppercase tracking-wider text-[#777B68]">
-                <tr>
-                  <th className="px-6 py-4 font-semibold">Order ID</th>
-                  <th className="px-6 py-4 font-semibold">Customer</th>
-                  <th className="px-6 py-4 font-semibold">Canteen</th>
-                  <th className="px-6 py-4 font-semibold">Total</th>
-                  <th className="px-6 py-4 font-semibold">Status</th>
-                </tr>
-              </thead>
+          <div className="px-6 py-14 text-center">
+            <div className="mb-4 text-5xl">📋</div>
 
-              <tbody className="divide-y divide-[#EEEDE5]">
-                {recentOrders.map((order) => (
-                  <tr key={order.id} className="hover:bg-[#FCFBF7]">
-                    <td className="whitespace-nowrap px-6 py-4 font-semibold">
-                      {order.id}
-                    </td>
-                    <td className="whitespace-nowrap px-6 py-4">
-                      {order.customer}
-                    </td>
-                    <td className="whitespace-nowrap px-6 py-4">
-                      {order.canteen}
-                    </td>
-                    <td className="whitespace-nowrap px-6 py-4 font-semibold">
-                      ₱{order.total}
-                    </td>
-                    <td className="whitespace-nowrap px-6 py-4">
-                      <span className="rounded-full bg-[#EEF3E8] px-3 py-1.5 text-xs font-semibold text-[#52643D]">
-                        {order.status}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <h3 className="font-serif text-xl font-bold">
+              No Order Records Available
+            </h3>
+
+            <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-[#777B68]">
+              Platform order records will appear here when the order
+              management API is available.
+            </p>
+
+            <Link
+              href="/admin/orders"
+              className="mt-5 inline-block text-sm font-semibold text-[#52643D] underline transition hover:text-[#718653]"
+            >
+              Go to Order Monitoring →
+            </Link>
           </div>
         </section>
 
         <p className="mt-6 text-center text-xs text-[#929582]">
-          CanteenHub Admin Portal · Frontend Demonstration
+          CanteenHub Admin Portal
         </p>
       </div>
     </main>

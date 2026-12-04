@@ -1,4 +1,6 @@
 
+import Link from "next/link";
+
 export default function CallToActionSection() {
   return (
     <section className="px-6 pb-20 lg:px-10">
@@ -13,12 +15,12 @@ export default function CallToActionSection() {
           </h2>
         </div>
 
-        <a
+        <Link
           href="/register"
           className="shrink-0 rounded-full bg-[#FBE8CE] px-8 py-4 text-sm font-extrabold text-[#52643D] transition hover:-translate-y-1 hover:bg-white"
         >
           Join CanteenHub →
-        </a>
+        </Link>
       </div>
     </section>
   );
