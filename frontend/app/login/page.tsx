@@ -4,6 +4,8 @@
 import { useState } from "react";
 import Link from "next/link";
 
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+
 export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -11,6 +13,7 @@ export default function LoginPage() {
   const [rememberMe, setRememberMe] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [googleLoading, setGoogleLoading] = useState(false);
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -32,36 +35,35 @@ export default function LoginPage() {
     setEmail(trimmedEmail);
 
     setMessage(
-      "Your details are valid. Email and password login will be available once the backend authentication API is ready."
+      "Your details are valid. Email and password authentication is not yet connected to the backend."
     );
   };
 
-  // Redirect to Laravel's Google OAuth endpoint.
   const handleGoogleLogin = () => {
     setError("");
     setMessage("");
 
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL;
-
-    if (!apiUrl) {
+    if (!API_BASE_URL) {
       setError("Authentication server URL is not configured.");
       return;
     }
 
-    window.location.href = `${apiUrl.replace(/\/$/, "")}/auth/google`;
+    setGoogleLoading(true);
+
+    const apiUrl = API_BASE_URL.replace(/\/+$/, "");
+
+    window.location.assign(`${apiUrl}/auth/google`);
   };
 
   return (
     <main className="flex min-h-[calc(100vh-76px)] items-center justify-center bg-[#F8F7F0] px-5 py-12">
       <div className="grid w-full max-w-5xl overflow-hidden rounded-[2rem] border border-[#E8E6D9] bg-white shadow-xl shadow-[#52643D]/10 lg:grid-cols-2">
-
         {/* Left Welcome Panel */}
         <section className="relative hidden flex-col justify-between overflow-hidden bg-[#52643D] p-12 text-white lg:flex">
           <div className="absolute -right-20 -top-20 h-72 w-72 rounded-full border border-white/10" />
           <div className="absolute -bottom-28 -left-20 h-80 w-80 rounded-full bg-[#9AB17A]/20" />
 
           <div className="relative z-10">
-            {/* CanteenHub Logo */}
             <Link href="/" className="mb-12 flex items-center gap-3">
               <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FBE8CE] text-[#52643D]">
                 <svg
@@ -112,7 +114,6 @@ export default function LoginPage() {
         {/* Login Form */}
         <section className="flex items-center justify-center px-6 py-10 sm:px-12 lg:px-14">
           <div className="w-full max-w-md">
-
             {/* Mobile Logo */}
             <Link href="/" className="mb-9 flex items-center gap-3 lg:hidden">
               <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#9AB17A] text-[#303522]">
@@ -153,10 +154,7 @@ export default function LoginPage() {
 
             <form onSubmit={handleSubmit} className="space-y-5">
               <div>
-                <label
-                  htmlFor="email"
-                  className="mb-2 block text-sm font-bold text-[#303522]"
-                >
+                <label htmlFor="email" className="mb-2 block text-sm font-bold text-[#303522]">
                   Email Address
                 </label>
 
@@ -173,10 +171,7 @@ export default function LoginPage() {
               </div>
 
               <div>
-                <label
-                  htmlFor="password"
-                  className="mb-2 block text-sm font-bold text-[#303522]"
-                >
+                <label htmlFor="password" className="mb-2 block text-sm font-bold text-[#303522]">
                   Password
                 </label>
 
@@ -213,28 +208,19 @@ export default function LoginPage() {
                   Remember me
                 </label>
 
-                <Link
-                  href="/forgot-password"
-                  className="text-xs font-semibold text-[#718653] transition hover:text-[#52643D]"
-                >
+                <Link href="/forgot-password" className="text-xs font-semibold text-[#718653] transition hover:text-[#52643D]">
                   Forgot password?
                 </Link>
               </div>
 
               {error && (
-                <p
-                  role="alert"
-                  className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
-                >
+                <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
                   {error}
                 </p>
               )}
 
               {message && (
-                <p
-                  role="status"
-                  className="rounded-xl border border-[#C3CC9B] bg-[#F3F5E9] px-4 py-3 text-sm leading-6 text-[#52643D]"
-                >
+                <p role="status" className="rounded-xl border border-[#C3CC9B] bg-[#F3F5E9] px-4 py-3 text-sm leading-6 text-[#52643D]">
                   {message}
                 </p>
               )}
@@ -256,7 +242,8 @@ export default function LoginPage() {
             <button
               type="button"
               onClick={handleGoogleLogin}
-              className="flex w-full items-center justify-center gap-3 rounded-full border border-[#E4E5D9] bg-white px-6 py-3.5 text-sm font-bold text-[#303522] transition hover:border-[#9AB17A] hover:bg-[#F8F7F0]"
+              disabled={googleLoading}
+              className="flex w-full items-center justify-center gap-3 rounded-full border border-[#E4E5D9] bg-white px-6 py-3.5 text-sm font-bold text-[#303522] transition hover:border-[#9AB17A] hover:bg-[#F8F7F0] disabled:cursor-not-allowed disabled:opacity-60"
             >
               <svg viewBox="0 0 48 48" className="h-5 w-5" aria-hidden="true">
                 <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z" transform="translate(0 5)" />
@@ -264,15 +251,13 @@ export default function LoginPage() {
                 <path fill="#FBBC05" d="M10.53 28.59a14.4 14.4 0 0 1-.75-4.59c0-1.59.27-3.13.75-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.88.93 7.56 2.56 10.78l7.97-6.19Z" />
                 <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.81l-7.72-5.99c-2.14 1.45-4.89 2.3-8.18 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48Z" transform="translate(0 -5)" />
               </svg>
-              Continue with Google
+
+              {googleLoading ? "Redirecting to Google..." : "Continue with Google"}
             </button>
 
             <p className="mt-8 text-center text-sm text-[#777B6C]">
               Don&apos;t have an account?{" "}
-              <Link
-                href="/register"
-                className="font-extrabold text-[#52643D] transition hover:text-[#718653]"
-              >
+              <Link href="/register" className="font-extrabold text-[#52643D] transition hover:text-[#718653]">
                 Create an account
               </Link>
             </p>
