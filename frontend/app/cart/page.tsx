@@ -13,6 +13,10 @@ export default function CartPage() {
     removeItem,
     clearCart,
     updateMessages,
+    cartError,
+    clearCartError,
+    isSyncing,
+    retryCartSync,
   } = useCart();
 
   const handleClearCart = () => {
@@ -71,6 +75,44 @@ export default function CartPage() {
   return (
     <main className="min-h-screen bg-[#F8F7F0] px-5 pb-24 pt-12 text-[#303522] md:px-6 lg:px-10 lg:pt-16">
       <div className="mx-auto max-w-7xl">
+        {/* API Synchronization and Error Messages */}
+        {isSyncing && (
+          <div
+            role="status"
+            className="mb-5 rounded-xl bg-[#E9EDDF] p-4 text-sm text-[#52643D]"
+          >
+            Syncing your cart with the server...
+          </div>
+        )}
+
+        {cartError && (
+          <div
+            role="alert"
+            className="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+          >
+            <p className="min-w-0 flex-1">{cartError}</p>
+
+            <div className="flex shrink-0 items-center gap-4">
+              <button
+                type="button"
+                onClick={retryCartSync}
+                disabled={isSyncing}
+                className="font-bold underline transition hover:text-red-900 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {isSyncing ? "Retrying..." : "Retry Sync"}
+              </button>
+
+              <button
+                type="button"
+                onClick={clearCartError}
+                className="font-bold underline transition hover:text-red-900"
+              >
+                Dismiss
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Page Heading */}
         <div className="mb-10">
           <Link
@@ -80,44 +122,51 @@ export default function CartPage() {
             ← Continue Shopping
           </Link>
 
-          <p className="mt-7 text-xs font-extrabold uppercase tracking-[0.2em] text-[#718653]">
-            Your food selection
-          </p>
+          <div className="mt-5 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-[#718653]">
+                Your food selection
+              </p>
 
-          <h1 className="mt-2 font-heading text-4xl font-semibold sm:text-5xl">
-            My Cart
-          </h1>
+              <h1 className="mt-2 font-heading text-4xl font-semibold">
+                My Cart
+              </h1>
 
-          <p className="mt-3 text-sm text-[#858876]">
-            Review your items before proceeding to checkout.
-          </p>
-        </div>
-
-        <div className="grid items-start gap-8 lg:grid-cols-[1fr_360px] lg:gap-10">
-          {/* Cart Items and Messages */}
-          <section>
-            <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 className="font-heading text-2xl font-semibold">
-                  {cart.canteenName}
-                </h2>
-
-                <p className="mt-1 text-sm text-[#858876]">
-                  {itemCount} {itemCount === 1 ? "item" : "items"} in your cart
-                </p>
-              </div>
-
-              <button
-                type="button"
-                onClick={handleClearCart}
-                className="rounded-full px-3 py-2 text-xs font-bold text-red-600 transition hover:bg-red-50 hover:text-red-800"
-              >
-                Clear Cart
-              </button>
+              <p className="mt-2 text-sm text-[#858876]">
+                Review your items before proceeding to checkout.
+              </p>
             </div>
 
-            {/* Food Items */}
-            <div className="space-y-5">
+            <button
+              type="button"
+              onClick={handleClearCart}
+              className="text-left text-sm font-bold text-red-600 transition hover:text-red-800 hover:underline sm:text-right"
+            >
+              Clear Cart
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[1fr_360px]">
+          {/* Cart Items and Messages */}
+          <section>
+            {/* Canteen Information */}
+            <div className="mb-5 rounded-[1.5rem] border border-[#E9E7DC] bg-white p-5 shadow-sm">
+              <p className="text-xs font-bold uppercase tracking-wider text-[#718653]">
+                Ordering from
+              </p>
+
+              <h2 className="mt-1 font-heading text-2xl font-semibold">
+                {cart.canteenName}
+              </h2>
+
+              <p className="mt-1 text-sm text-[#858876]">
+                {itemCount} {itemCount === 1 ? "item" : "items"} in your cart
+              </p>
+            </div>
+
+            {/* Cart Items */}
+            <div className="space-y-4">
               {cart.items.map((item) => (
                 <article
                   key={item.id}
@@ -196,7 +245,7 @@ export default function CartPage() {
                 <div className="flex items-center gap-3">
                   <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#E9EDDF]">
                     <span className="text-xl" aria-hidden="true">
-                      🍽️
+                      📝
                     </span>
                   </div>
 
@@ -323,7 +372,7 @@ export default function CartPage() {
               href="/canteens"
               className="mt-5 block text-center text-sm font-semibold text-[#718653] transition hover:text-[#52643D] hover:underline"
             >
-              ← Add More Food
+              ← Continue Shopping
             </Link>
           </aside>
         </div>

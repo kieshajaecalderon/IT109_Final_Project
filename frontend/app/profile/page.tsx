@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
@@ -23,7 +24,12 @@ type ProfileResponse = {
 };
 
 export default function ProfilePage() {
-  const { token, user, isLoading: isAuthLoading } = useAuth();
+  const {
+    token,
+    user,
+    updateUser,
+    isLoading: isAuthLoading,
+  } = useAuth();
 
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -51,13 +57,10 @@ export default function ProfilePage() {
       });
 
       const profile = response.data?.profile;
-
       const nameParts = (response.data?.name || user?.name || "").split(" ");
 
       setFirstName(profile?.first_name ?? nameParts[0] ?? "");
-      setLastName(
-        profile?.last_name ?? nameParts.slice(1).join(" ")
-      );
+      setLastName(profile?.last_name ?? nameParts.slice(1).join(" "));
       setPhoneNumber(profile?.phone_number ?? "");
       setEmail(response.data?.email ?? user?.email ?? "");
     } catch (err) {
@@ -113,6 +116,12 @@ export default function ProfilePage() {
       setFirstName(trimmedFirstName);
       setLastName(trimmedLastName);
       setPhoneNumber(trimmedPhone);
+
+      // Keep the shared authentication user and navbar name updated.
+      updateUser({
+        name: `${trimmedFirstName} ${trimmedLastName}`.trim(),
+      });
+
       setSuccess("Your profile has been updated successfully.");
     } catch (err) {
       setError(

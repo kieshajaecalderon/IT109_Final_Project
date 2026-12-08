@@ -24,6 +24,7 @@ type AuthContextType = {
   user: AuthUser | null;
   isLoading: boolean;
   login: (token: string, user: AuthUser) => void;
+  updateUser: (updates: Partial<AuthUser>) => void;
   logout: () => void;
 };
 
@@ -72,6 +73,37 @@ export function AuthProvider({
     setUser(newUser);
   }, []);
 
+  const updateUser = useCallback((updates: Partial<AuthUser>) => {
+    setUser((currentUser) => {
+      if (!currentUser) return currentUser;
+
+      const updatedUser = {
+        ...currentUser,
+        ...updates,
+      };
+
+      const savedAuth = localStorage.getItem(AUTH_STORAGE_KEY);
+
+      if (savedAuth) {
+        try {
+          const parsed = JSON.parse(savedAuth);
+
+          localStorage.setItem(
+            AUTH_STORAGE_KEY,
+            JSON.stringify({
+              ...parsed,
+              user: updatedUser,
+            })
+          );
+        } catch {
+          // Keep the updated in-memory user if stored data is invalid.
+        }
+      }
+
+      return updatedUser;
+    });
+  }, []);
+
   const logout = useCallback(() => {
     localStorage.removeItem(AUTH_STORAGE_KEY);
     setToken(null);
@@ -84,9 +116,10 @@ export function AuthProvider({
       user,
       isLoading,
       login,
+      updateUser,
       logout,
     }),
-    [token, user, isLoading, login, logout]
+    [token, user, isLoading, login, updateUser, logout]
   );
 
   return (

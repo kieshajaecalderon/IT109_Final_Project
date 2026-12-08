@@ -70,6 +70,7 @@ type CartContextType = {
   isSyncing: boolean;
   cartError: string;
   clearCartError: () => void;
+  retryCartSync: () => void;
   addItem: (
     item: Omit<CartItem, "quantity">,
     canteenId: string,
@@ -129,8 +130,14 @@ export function CartProvider({
   const [isLoaded, setIsLoaded] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
   const [cartError, setCartError] = useState("");
+  const [syncAttempt, setSyncAttempt] = useState(0);
 
-  const syncStartedForToken = useRef<string | null>(null);
+  // Keep the latest cart available to asynchronous synchronization.
+  const cartRef = useRef(cart);
+  cartRef.current = cart;
+
+  // Prevent repeated synchronization for the same authenticated session.
+  const lastSuccessfulSyncToken = useRef<string | null>(null);
 
   // Load the saved guest cart.
   useEffect(() => {
@@ -164,21 +171,19 @@ export function CartProvider({
     }
   }, [cart, isLoaded]);
 
+
   // Synchronize the authenticated customer's cart.
   useEffect(() => {
     if (!isLoaded || authLoading) return;
 
     if (!token) {
-      syncStartedForToken.current = null;
+      lastSuccessfulSyncToken.current = null;
       return;
     }
 
-    // Capture the validated token for the async function.
     const authToken = token;
 
-    if (syncStartedForToken.current === authToken) return;
-
-    syncStartedForToken.current = authToken;
+    if (lastSuccessfulSyncToken.current === authToken) return;
 
     let cancelled = false;
 
@@ -187,65 +192,38 @@ export function CartProvider({
       setCartError("");
 
       try {
-        let serverCarts = await getServerCarts(authToken);
-
-        const guestCart = cart;
-
-        const matchingCart = serverCarts.find(
-          (serverCart) =>
-            String(serverCart.canteen.id) === guestCart?.canteenId
-        );
-
-        // Transfer guest cart only if the server has no matching cart.
-        if (guestCart && !matchingCart) {
-          for (const item of guestCart.items) {
-            await apiRequest(
-              `/carts/${guestCart.canteenId}/items`,
-              {
-                method: "POST",
-                token: authToken,
-                body: JSON.stringify({
-                  menu_item_id: item.id,
-                  quantity: item.quantity,
-                }),
-              }
-            );
-          }
-
-          serverCarts = await getServerCarts(authToken);
-        }
+        const serverCarts = await getServerCarts(authToken);
 
         if (cancelled) return;
 
+        const guestCart = cartRef.current;
+
+        // Never automatically transfer or replace a guest cart.
+        if (guestCart) {
+          setCartError(
+            serverCarts.length > 0
+              ? "Your guest cart is preserved on this device. Your account also has a saved cart. Automatic merging is not supported yet."
+              : "Your guest cart is preserved on this device and has not yet been transferred to your account."
+          );
+
+          lastSuccessfulSyncToken.current = authToken;
+          return;
+        }
+
+        // Load an account cart only when there is no guest cart to preserve.
         if (serverCarts.length > 0) {
-          const preferredCart =
-            serverCarts.find(
-              (serverCart) =>
-                String(serverCart.canteen.id) === guestCart?.canteenId
-            ) ?? serverCarts[0];
-
-          const mappedCart = mapApiCart(preferredCart);
-
-          setCart((currentCart) => ({
-            ...mappedCart,
-            canteenMessage:
-              currentCart?.canteenId === mappedCart.canteenId
-                ? currentCart.canteenMessage
-                : "",
-            runnerMessage:
-              currentCart?.canteenId === mappedCart.canteenId
-                ? currentCart.runnerMessage
-                : "",
-          }));
-        } else if (!guestCart) {
+          setCart(mapApiCart(serverCarts[0]));
+        } else {
           setCart(null);
         }
+
+        lastSuccessfulSyncToken.current = authToken;
       } catch (error) {
         if (!cancelled) {
           setCartError(
             error instanceof Error
               ? error.message
-              : "Unable to synchronize your cart."
+              : "Unable to synchronize your cart. Please try again."
           );
         }
       } finally {
@@ -260,7 +238,8 @@ export function CartProvider({
     return () => {
       cancelled = true;
     };
-  }, [isLoaded, authLoading, token]);
+  }, [isLoaded, authLoading, token, syncAttempt]);
+
 
   // Refresh the active cart from Laravel.
   const refreshServerCart = useCallback(
@@ -580,9 +559,19 @@ export function CartProvider({
     }
   }, [cart, token]);
 
+  // Dismiss the current cart error.
   const clearCartError = useCallback(() => {
     setCartError("");
   }, []);
+
+  // Manually retry authenticated cart synchronization.
+  const retryCartSync = useCallback(() => {
+    if (!token) return;
+
+    lastSuccessfulSyncToken.current = null;
+    setCartError("");
+    setSyncAttempt((current) => current + 1);
+  }, [token]);
 
   const itemCount = useMemo(
     () =>
@@ -610,6 +599,7 @@ export function CartProvider({
       isSyncing,
       cartError,
       clearCartError,
+      retryCartSync,
       addItem,
       replaceCart,
       updateMessages,
@@ -624,6 +614,7 @@ export function CartProvider({
       isSyncing,
       cartError,
       clearCartError,
+      retryCartSync,
       addItem,
       replaceCart,
       updateMessages,

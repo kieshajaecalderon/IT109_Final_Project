@@ -393,7 +393,6 @@ export default function CheckoutPage() {
     };
 
     try {
-      // Try the real API first.
       if (token) {
         try {
           const payload = {
@@ -497,7 +496,7 @@ export default function CheckoutPage() {
 
     if (paymentMethod !== "COD") {
       setOrderError(
-        "Online payment is not connected yet. Xendit integration is pending."
+        "Online payment is not connected yet. PayMongo integration is pending."
       );
       return;
     }
@@ -1011,13 +1010,13 @@ export default function CheckoutPage() {
                     {
                       value: "GCash",
                       title: "GCash",
-                      detail: "Online payment via Xendit",
+                      detail: "Online payment via PayMongo",
                       symbol: "G",
                     },
                     {
                       value: "Maya",
                       title: "Maya",
-                      detail: "Online payment via Xendit",
+                      detail: "Online payment via PayMongo",
                       symbol: "M",
                     },
                   ] as const
@@ -1060,8 +1059,8 @@ export default function CheckoutPage() {
 
               {paymentMethod !== "COD" && (
                 <p className="mt-4 rounded-xl bg-[#F8F7F0] p-4 text-xs leading-6 text-[#626653]">
-                  Xendit payment processing is not connected yet. This
-                  option is currently a frontend selection only.
+                  PayMongo Sandbox payment processing is not connected yet.
+                  This option is currently a frontend selection only.
                 </p>
               )}
             </section>
