@@ -3,6 +3,7 @@
 
 import { useEffect, useState } from "react";
 import { useCart } from "@/components/cart/CartProvider";
+import { useAuth } from "@/components/auth/AuthProvider";
 
 const navLinks = [
   { label: "Home", href: "/#home" },
@@ -14,7 +15,9 @@ const navLinks = [
 export default function Navbar() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+
   const { itemCount } = useCart();
+  const { user, isLoading, logout } = useAuth();
 
   useEffect(() => {
     const handleScroll = () => {
@@ -158,27 +161,53 @@ export default function Navbar() {
               )}
             </a>
 
-            <a
-              href="/login"
-              className={`rounded-full px-5 py-2.5 text-sm font-bold transition ${
-                isScrolled
-                  ? "text-white hover:bg-white/10"
-                  : "text-[#52643D] hover:bg-[#E4DFB5]/40"
-              }`}
-            >
-              Log In
-            </a>
+            {/* Authentication Buttons */}
+            {!isLoading &&
+              (user ? (
+                <>
+                  <span
+                    className={`max-w-40 truncate text-sm font-semibold ${textColor}`}
+                  >
+                    Hi, {user.name}
+                  </span>
 
-            <a
-              href="/register"
-              className={`rounded-full px-5 py-2.5 text-sm font-bold transition ${
-                isScrolled
-                  ? "bg-[#FBE8CE] text-[#52643D] hover:bg-white"
-                  : "bg-[#52643D] text-white hover:bg-[#3f4e30]"
-              }`}
-            >
-              Get Started
-            </a>
+                  <button
+                    type="button"
+                    onClick={logout}
+                    className={`rounded-full px-5 py-2.5 text-sm font-bold transition ${
+                      isScrolled
+                        ? "text-white hover:bg-white/10"
+                        : "text-[#52643D] hover:bg-[#E4DFB5]/40"
+                    }`}
+                  >
+                    Log Out
+                  </button>
+                </>
+              ) : (
+                <>
+                  <a
+                    href="/login"
+                    className={`rounded-full px-5 py-2.5 text-sm font-bold transition ${
+                      isScrolled
+                        ? "text-white hover:bg-white/10"
+                        : "text-[#52643D] hover:bg-[#E4DFB5]/40"
+                    }`}
+                  >
+                    Log In
+                  </a>
+
+                  <a
+                    href="/register"
+                    className={`rounded-full px-5 py-2.5 text-sm font-bold transition ${
+                      isScrolled
+                        ? "bg-[#FBE8CE] text-[#52643D] hover:bg-white"
+                        : "bg-[#52643D] text-white hover:bg-[#3f4e30]"
+                    }`}
+                  >
+                    Get Started
+                  </a>
+                </>
+              ))}
           </div>
 
           {/* Mobile Menu Button */}
@@ -267,22 +296,45 @@ export default function Navbar() {
               </a>
             </nav>
 
+            {/* Mobile Authentication Buttons */}
             <div className="mt-auto flex flex-col gap-3 border-t border-white/20 pt-6">
-              <a
-                href="/login"
-                onClick={() => setMenuOpen(false)}
-                className="rounded-full border border-white/40 px-6 py-3 text-center text-sm font-bold text-white transition hover:bg-white/10"
-              >
-                Log In
-              </a>
+              {!isLoading &&
+                (user ? (
+                  <>
+                    <p className="text-center text-sm font-semibold text-white">
+                      Signed in as {user.name}
+                    </p>
 
-              <a
-                href="/register"
-                onClick={() => setMenuOpen(false)}
-                className="rounded-full bg-[#FBE8CE] px-6 py-3 text-center text-sm font-bold text-[#52643D] transition hover:bg-white"
-              >
-                Get Started
-              </a>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        logout();
+                        setMenuOpen(false);
+                      }}
+                      className="rounded-full border border-white/40 px-6 py-3 text-center text-sm font-bold text-white transition hover:bg-white/10"
+                    >
+                      Log Out
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <a
+                      href="/login"
+                      onClick={() => setMenuOpen(false)}
+                      className="rounded-full border border-white/40 px-6 py-3 text-center text-sm font-bold text-white transition hover:bg-white/10"
+                    >
+                      Log In
+                    </a>
+
+                    <a
+                      href="/register"
+                      onClick={() => setMenuOpen(false)}
+                      className="rounded-full bg-[#FBE8CE] px-6 py-3 text-center text-sm font-bold text-[#52643D] transition hover:bg-white"
+                    >
+                      Get Started
+                    </a>
+                  </>
+                ))}
             </div>
 
             <p className="mt-7 text-center text-xs text-white/50">

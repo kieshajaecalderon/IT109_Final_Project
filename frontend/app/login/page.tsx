@@ -1,9 +1,10 @@
+
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 
-const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -19,15 +20,19 @@ export default function LoginPage() {
     setError("");
     setMessage("");
 
-    if (!email.trim() || !password) {
+    const trimmedEmail = email.trim();
+
+    if (!trimmedEmail || !password) {
       setError("Please enter your email address and password.");
       return;
     }
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
       setError("Please enter a valid email address.");
       return;
     }
+
+    setEmail(trimmedEmail);
 
     setMessage(
       "Your details are valid. Email and password authentication is not yet connected to the backend."
@@ -37,25 +42,29 @@ export default function LoginPage() {
   const handleGoogleLogin = () => {
     setError("");
     setMessage("");
+
+    if (!API_BASE_URL) {
+      setError("Authentication server URL is not configured.");
+      return;
+    }
+
     setGoogleLoading(true);
 
-    window.location.assign(
-      `${API_BASE_URL}/api/v1/auth/google`
-    );
+    const apiUrl = API_BASE_URL.replace(/\/+$/, "");
+
+    window.location.assign(`${apiUrl}/auth/google`);
   };
 
   return (
     <main className="flex min-h-[calc(100vh-76px)] items-center justify-center bg-[#F8F7F0] px-5 py-12">
       <div className="grid w-full max-w-5xl overflow-hidden rounded-[2rem] border border-[#E8E6D9] bg-white shadow-xl shadow-[#52643D]/10 lg:grid-cols-2">
-
         {/* Left Welcome Panel */}
         <section className="relative hidden flex-col justify-between overflow-hidden bg-[#52643D] p-12 text-white lg:flex">
           <div className="absolute -right-20 -top-20 h-72 w-72 rounded-full border border-white/10" />
           <div className="absolute -bottom-28 -left-20 h-80 w-80 rounded-full bg-[#9AB17A]/20" />
 
           <div className="relative z-10">
-            {/* CanteenHub Logo */}
-            <a href="/" className="mb-12 flex items-center gap-3">
+            <Link href="/" className="mb-12 flex items-center gap-3">
               <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FBE8CE] text-[#52643D]">
                 <svg
                   viewBox="0 0 48 48"
@@ -64,46 +73,19 @@ export default function LoginPage() {
                   className="h-8 w-8"
                   aria-hidden="true"
                 >
-                  <path
-                    d="M7 20L24 8L41 20"
-                    stroke="currentColor"
-                    strokeWidth="2.8"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                  <path
-                    d="M11 20H37V39H11V20Z"
-                    stroke="currentColor"
-                    strokeWidth="2.5"
-                    strokeLinejoin="round"
-                  />
-                  <path
-                    d="M9 20H39L36 27H12L9 20Z"
-                    fill="#FBE8CE"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinejoin="round"
-                  />
-                  <path
-                    d="M18 39V29H30V39"
-                    stroke="currentColor"
-                    strokeWidth="2.3"
-                    strokeLinejoin="round"
-                  />
+                  <path d="M7 20L24 8L41 20" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+                  <path d="M11 20H37V39H11V20Z" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round" />
+                  <path d="M9 20H39L36 27H12L9 20Z" fill="#FBE8CE" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+                  <path d="M18 39V29H30V39" stroke="currentColor" strokeWidth="2.3" strokeLinejoin="round" />
                   <circle cx="24" cy="15" r="3" fill="#FBE8CE" />
-                  <path
-                    d="M19 19C19 16.5 21 15 24 15C27 15 29 16.5 29 19"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                  />
+                  <path d="M19 19C19 16.5 21 15 24 15C27 15 29 16.5 29 19" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
                 </svg>
               </div>
 
               <span className="font-heading text-3xl font-semibold tracking-tight">
                 Canteen<span className="text-[#E4DFB5]">Hub</span>
               </span>
-            </a>
+            </Link>
 
             <p className="mb-4 text-xs font-bold uppercase tracking-[0.25em] text-[#E4DFB5]">
               Welcome back
@@ -132,9 +114,8 @@ export default function LoginPage() {
         {/* Login Form */}
         <section className="flex items-center justify-center px-6 py-10 sm:px-12 lg:px-14">
           <div className="w-full max-w-md">
-
             {/* Mobile Logo */}
-            <a href="/" className="mb-9 flex items-center gap-3 lg:hidden">
+            <Link href="/" className="mb-9 flex items-center gap-3 lg:hidden">
               <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#9AB17A] text-[#303522]">
                 <svg
                   viewBox="0 0 48 48"
@@ -155,7 +136,7 @@ export default function LoginPage() {
               <span className="font-heading text-3xl font-semibold text-[#52643D]">
                 Canteen<span className="text-[#718653]">Hub</span>
               </span>
-            </a>
+            </Link>
 
             <div className="mb-8">
               <p className="mb-3 text-xs font-bold uppercase tracking-[0.2em] text-[#718653]">
@@ -173,10 +154,7 @@ export default function LoginPage() {
 
             <form onSubmit={handleSubmit} className="space-y-5">
               <div>
-                <label
-                  htmlFor="email"
-                  className="mb-2 block text-sm font-bold text-[#303522]"
-                >
+                <label htmlFor="email" className="mb-2 block text-sm font-bold text-[#303522]">
                   Email Address
                 </label>
 
@@ -187,15 +165,13 @@ export default function LoginPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@example.com"
+                  required
                   className="w-full rounded-xl border border-[#E4E5D9] bg-[#FBFBF7] px-4 py-3.5 text-sm text-[#303522] outline-none transition placeholder:text-[#A4A695] focus:border-[#718653] focus:ring-4 focus:ring-[#9AB17A]/15"
                 />
               </div>
 
               <div>
-                <label
-                  htmlFor="password"
-                  className="mb-2 block text-sm font-bold text-[#303522]"
-                >
+                <label htmlFor="password" className="mb-2 block text-sm font-bold text-[#303522]">
                   Password
                 </label>
 
@@ -207,6 +183,7 @@ export default function LoginPage() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Enter your password"
+                    required
                     className="w-full rounded-xl border border-[#E4E5D9] bg-[#FBFBF7] px-4 py-3.5 pr-16 text-sm text-[#303522] outline-none transition placeholder:text-[#A4A695] focus:border-[#718653] focus:ring-4 focus:ring-[#9AB17A]/15"
                   />
 
@@ -231,28 +208,19 @@ export default function LoginPage() {
                   Remember me
                 </label>
 
-                <a
-                  href="/forgot-password"
-                  className="text-xs font-semibold text-[#718653] transition hover:text-[#52643D]"
-                >
+                <Link href="/forgot-password" className="text-xs font-semibold text-[#718653] transition hover:text-[#52643D]">
                   Forgot password?
-                </a>
+                </Link>
               </div>
 
               {error && (
-                <p
-                  role="alert"
-                  className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
-                >
+                <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
                   {error}
                 </p>
               )}
 
               {message && (
-                <p
-                  role="status"
-                  className="rounded-xl border border-[#C3CC9B] bg-[#F3F5E9] px-4 py-3 text-sm leading-6 text-[#52643D]"
-                >
+                <p role="status" className="rounded-xl border border-[#C3CC9B] bg-[#F3F5E9] px-4 py-3 text-sm leading-6 text-[#52643D]">
                   {message}
                 </p>
               )}
@@ -271,7 +239,6 @@ export default function LoginPage() {
               <div className="h-px flex-1 bg-[#E8E6D9]" />
             </div>
 
-            {/* Google Sign-In */}
             <button
               type="button"
               onClick={handleGoogleLogin}
@@ -290,12 +257,9 @@ export default function LoginPage() {
 
             <p className="mt-8 text-center text-sm text-[#777B6C]">
               Don&apos;t have an account?{" "}
-              <a
-                href="/register"
-                className="font-extrabold text-[#52643D] transition hover:text-[#718653]"
-              >
+              <Link href="/register" className="font-extrabold text-[#52643D] transition hover:text-[#718653]">
                 Create an account
-              </a>
+              </Link>
             </p>
 
             <p className="mt-6 text-center font-heading text-lg italic text-[#718653] lg:hidden">

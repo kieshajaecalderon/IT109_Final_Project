@@ -13,23 +13,43 @@ export default function CartPage() {
     removeItem,
     clearCart,
     updateMessages,
+    cartError,
+    clearCartError,
+    isSyncing,
+    retryCartSync,
   } = useCart();
+
+  const handleClearCart = () => {
+    const confirmed = window.confirm(
+      "Are you sure you want to remove all items from your cart?"
+    );
+
+    if (confirmed) {
+      clearCart();
+    }
+  };
 
   if (!cart || cart.items.length === 0) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#F8F7F0] px-6 text-[#303522]">
-        <div className="max-w-md text-center">
+      <main className="flex min-h-screen items-center justify-center bg-[#F8F7F0] px-6 py-16 text-[#303522]">
+        <div className="w-full max-w-md text-center">
           <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-[#E9EDDF]">
-            <span className="text-4xl">🛒</span>
+            <span className="text-4xl" aria-hidden="true">
+              🛒
+            </span>
           </div>
 
-          <h1 className="mt-7 font-heading text-4xl font-semibold">
+          <p className="mt-7 text-xs font-extrabold uppercase tracking-[0.2em] text-[#718653]">
+            Your food selection
+          </p>
+
+          <h1 className="mt-2 font-heading text-4xl font-semibold">
             Your Cart is Empty
           </h1>
 
           <p className="mt-3 text-sm leading-7 text-[#858876]">
-            Looks like you haven't added any food yet.
-            Explore our campus canteens and find something delicious!
+            Looks like you haven't added any food yet. Explore our campus
+            canteens and find something delicious!
           </p>
 
           <Link
@@ -38,70 +58,124 @@ export default function CartPage() {
           >
             Explore Canteens
           </Link>
+
+          <div>
+            <Link
+              href="/dashboard"
+              className="mt-5 inline-block text-sm font-semibold text-[#718653] hover:underline"
+            >
+              Back to Dashboard
+            </Link>
+          </div>
         </div>
       </main>
     );
   }
 
   return (
-    <main className="min-h-screen bg-[#F8F7F0] px-6 pb-24 pt-14 text-[#303522] lg:px-10 lg:pt-20">
+    <main className="min-h-screen bg-[#F8F7F0] px-5 pb-24 pt-12 text-[#303522] md:px-6 lg:px-10 lg:pt-16">
       <div className="mx-auto max-w-7xl">
+        {/* API Synchronization and Error Messages */}
+        {isSyncing && (
+          <div
+            role="status"
+            className="mb-5 rounded-xl bg-[#E9EDDF] p-4 text-sm text-[#52643D]"
+          >
+            Syncing your cart with the server...
+          </div>
+        )}
+
+        {cartError && (
+          <div
+            role="alert"
+            className="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+          >
+            <p className="min-w-0 flex-1">{cartError}</p>
+
+            <div className="flex shrink-0 items-center gap-4">
+              <button
+                type="button"
+                onClick={retryCartSync}
+                disabled={isSyncing}
+                className="font-bold underline transition hover:text-red-900 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {isSyncing ? "Retrying..." : "Retry Sync"}
+              </button>
+
+              <button
+                type="button"
+                onClick={clearCartError}
+                className="font-bold underline transition hover:text-red-900"
+              >
+                Dismiss
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Page Heading */}
         <div className="mb-10">
           <Link
             href="/canteens"
-            className="text-sm font-bold text-[#718653] hover:text-[#52643D]"
+            className="text-sm font-bold text-[#718653] transition hover:text-[#52643D] hover:underline"
           >
             ← Continue Shopping
           </Link>
 
-          <p className="mt-7 text-xs font-extrabold uppercase tracking-[0.2em] text-[#718653]">
-            Your food selection
-          </p>
+          <div className="mt-5 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-[#718653]">
+                Your food selection
+              </p>
 
-          <h1 className="mt-2 font-heading text-4xl font-semibold sm:text-5xl">
-            My Cart
-          </h1>
+              <h1 className="mt-2 font-heading text-4xl font-semibold">
+                My Cart
+              </h1>
 
-          <p className="mt-3 text-sm text-[#858876]">
-            Review your items before proceeding to checkout.
-          </p>
-        </div>
-
-        <div className="grid items-start gap-10 lg:grid-cols-[1fr_360px]">
-          {/* Cart Items and Messages */}
-          <section>
-            <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 className="font-heading text-2xl font-semibold">
-                  {cart.canteenName}
-                </h2>
-
-                <p className="mt-1 text-sm text-[#858876]">
-                  {itemCount} {itemCount === 1 ? "item" : "items"} in your cart
-                </p>
-              </div>
-
-              <button
-                type="button"
-                onClick={clearCart}
-                className="text-xs font-bold text-red-600 transition hover:text-red-800"
-              >
-                Clear Cart
-              </button>
+              <p className="mt-2 text-sm text-[#858876]">
+                Review your items before proceeding to checkout.
+              </p>
             </div>
 
-            {/* Food Items */}
-            <div className="space-y-5">
+            <button
+              type="button"
+              onClick={handleClearCart}
+              className="text-left text-sm font-bold text-red-600 transition hover:text-red-800 hover:underline sm:text-right"
+            >
+              Clear Cart
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[1fr_360px]">
+          {/* Cart Items and Messages */}
+          <section>
+            {/* Canteen Information */}
+            <div className="mb-5 rounded-[1.5rem] border border-[#E9E7DC] bg-white p-5 shadow-sm">
+              <p className="text-xs font-bold uppercase tracking-wider text-[#718653]">
+                Ordering from
+              </p>
+
+              <h2 className="mt-1 font-heading text-2xl font-semibold">
+                {cart.canteenName}
+              </h2>
+
+              <p className="mt-1 text-sm text-[#858876]">
+                {itemCount} {itemCount === 1 ? "item" : "items"} in your cart
+              </p>
+            </div>
+
+            {/* Cart Items */}
+            <div className="space-y-4">
               {cart.items.map((item) => (
                 <article
                   key={item.id}
-                  className="flex flex-col gap-5 rounded-[1.5rem] border border-[#E9E7DC] bg-white p-5 sm:flex-row sm:items-center"
+                  className="flex flex-col gap-5 rounded-[1.5rem] border border-[#E9E7DC] bg-white p-5 shadow-sm transition hover:shadow-md sm:flex-row sm:items-center"
                 >
                   <img
                     src={item.image}
                     alt={item.name}
-                    className="h-28 w-full rounded-xl object-cover sm:w-32"
+                    className="h-40 w-full rounded-xl bg-[#F0F1E8] object-cover sm:h-28 sm:w-32"
                   />
 
                   <div className="min-w-0 flex-1">
@@ -120,27 +194,27 @@ export default function CartPage() {
                     <button
                       type="button"
                       onClick={() => removeItem(item.id)}
-                      className="mt-3 text-xs font-bold text-red-600 hover:text-red-800"
+                      className="mt-3 text-xs font-bold text-red-600 transition hover:text-red-800 hover:underline"
                     >
-                      Remove
+                      Remove Item
                     </button>
                   </div>
 
                   <div className="flex items-center justify-between gap-5 sm:flex-col sm:items-end">
-                    <div className="flex items-center gap-3 rounded-full border border-[#E9E7DC] px-3 py-2">
+                    <div className="flex items-center gap-3 rounded-full border border-[#E9E7DC] bg-[#F8F7F0] px-3 py-2">
                       <button
                         type="button"
                         disabled={item.quantity <= 1}
                         onClick={() =>
                           updateQuantity(item.id, item.quantity - 1)
                         }
-                        className="font-bold text-[#52643D] disabled:cursor-not-allowed disabled:opacity-30"
+                        className="flex h-7 w-7 items-center justify-center rounded-full font-bold text-[#52643D] transition hover:bg-[#E9EDDF] disabled:cursor-not-allowed disabled:opacity-30"
                         aria-label={`Decrease ${item.name} quantity`}
                       >
                         −
                       </button>
 
-                      <span className="min-w-5 text-center text-sm font-bold">
+                      <span className="min-w-5 text-center text-sm font-bold tabular-nums">
                         {item.quantity}
                       </span>
 
@@ -149,7 +223,7 @@ export default function CartPage() {
                         onClick={() =>
                           updateQuantity(item.id, item.quantity + 1)
                         }
-                        className="font-bold text-[#52643D]"
+                        className="flex h-7 w-7 items-center justify-center rounded-full font-bold text-[#52643D] transition hover:bg-[#E9EDDF]"
                         aria-label={`Increase ${item.name} quantity`}
                       >
                         +
@@ -167,10 +241,12 @@ export default function CartPage() {
             {/* Customer Messages */}
             <div className="mt-10 space-y-6">
               {/* Message to Canteen */}
-              <div className="rounded-[1.5rem] border border-[#E9E7DC] bg-white p-6">
+              <div className="rounded-[1.5rem] border border-[#E9E7DC] bg-white p-5 shadow-sm md:p-6">
                 <div className="flex items-center gap-3">
-                  <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#E9EDDF]">
-                    <span className="text-xl">🍽️</span>
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#E9EDDF]">
+                    <span className="text-xl" aria-hidden="true">
+                      📝
+                    </span>
                   </div>
 
                   <div>
@@ -204,10 +280,12 @@ export default function CartPage() {
               </div>
 
               {/* Message to Runner */}
-              <div className="rounded-[1.5rem] border border-[#E9E7DC] bg-white p-6">
+              <div className="rounded-[1.5rem] border border-[#E9E7DC] bg-white p-5 shadow-sm md:p-6">
                 <div className="flex items-center gap-3">
-                  <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#E9EDDF]">
-                    <span className="text-xl">🛵</span>
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#E9EDDF]">
+                    <span className="text-xl" aria-hidden="true">
+                      🛵
+                    </span>
                   </div>
 
                   <div>
@@ -243,8 +321,12 @@ export default function CartPage() {
           </section>
 
           {/* Order Summary */}
-          <aside className="rounded-[1.5rem] border border-[#E9E7DC] bg-white p-6 lg:sticky lg:top-28">
-            <h2 className="font-heading text-2xl font-semibold">
+          <aside className="rounded-[1.5rem] border border-[#E9E7DC] bg-white p-6 shadow-sm lg:sticky lg:top-28">
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#718653]">
+              Your Order
+            </p>
+
+            <h2 className="mt-2 font-heading text-2xl font-semibold">
               Order Summary
             </h2>
 
@@ -255,16 +337,16 @@ export default function CartPage() {
               </span>
             </div>
 
-            <div className="mt-4 flex justify-between text-sm">
+            <div className="mt-4 flex items-start justify-between gap-4 text-sm">
               <span className="text-[#858876]">Delivery Fee</span>
-              <span className="text-[#858876]">
+              <span className="text-right text-xs text-[#858876]">
                 Calculated at checkout
               </span>
             </div>
 
             <div className="my-6 border-t border-[#E9E7DC]" />
 
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-3">
               <span className="font-bold">Subtotal</span>
               <span className="text-2xl font-extrabold text-[#52643D]">
                 ₱{subtotal.toFixed(2)}
@@ -278,9 +360,20 @@ export default function CartPage() {
               Proceed to Checkout →
             </Link>
 
-            <p className="mt-4 text-center text-xs leading-5 text-[#858876]">
-              Delivery charges and final order details will be confirmed during checkout.
-            </p>
+            <div className="mt-5 rounded-xl bg-[#F8F7F0] p-4">
+              <p className="text-xs leading-5 text-[#858876]">
+                Delivery charges and final order details will be confirmed
+                during checkout. Your cart items and special instructions will
+                be carried forward.
+              </p>
+            </div>
+
+            <Link
+              href="/canteens"
+              className="mt-5 block text-center text-sm font-semibold text-[#718653] transition hover:text-[#52643D] hover:underline"
+            >
+              ← Continue Shopping
+            </Link>
           </aside>
         </div>
       </div>
