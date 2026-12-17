@@ -63,7 +63,7 @@ export async function apiRequest<T>(
     ? endpoint
     : `/${endpoint}`;
 
-  const url = `${baseUrl}${cleanEndpoint}`;
+  const url = `${baseUrl}/api/v1${cleanEndpoint}`;
 
   const requestHeaders = new Headers(headers);
 

@@ -219,69 +219,53 @@ class CheckoutController extends Controller
         });
 
         try {
-            // Convert item prices to pesos for Xendit.
-            $items = $order->items->map(
-                function ($item) {
-                    return [
-                        'reference_id' =>
-                            (string) $item->menu_item_id,
 
-                        'name' => $item->item_name,
+// Convert item prices to pesos for Xendit.
+$items = $order->items->map(function ($item) {
+    return [
+        'reference_id' => (string) $item->menu_item_id,
+        'name' => $item->item_name,
+        'type' => 'PHYSICAL_PRODUCT',
+        'category' => 'FOOD',
+        'net_unit_amount' => round($item->unit_price_centavos / 100, 2),
+        'quantity' => $item->quantity,
+    ];
+})->values()->all();
 
-                        'type' => 'PHYSICAL_PRODUCT',
+// Add the agreed 10 PHP peso delivery fee to the Xendit item breakdown.
+$items[] = [
+    'reference_id' => 'delivery-fee',
+    'name' => 'Delivery Fee',
+    'type' => 'FEE',
+    'category' => 'DELIVERY',
+    'net_unit_amount' => round($fee / 100, 2),
+    'quantity' => 1,
+];
 
-                        'category' => 'FOOD',
+$frontendUrl = rtrim(
+    config('services.xendit.frontend_url', 'https://canteenhub-eta.vercel.app'),
+    '/'
+);
 
-                        'net_unit_amount' => round(
-                            $item->unit_price_centavos / 100,
-                            2
-                        ),
+$session = $xendit->createPaymentSession([
+    'reference_id' => (string) $order->id,
+    'session_type' => 'PAY',
+    'mode' => 'PAYMENT_LINK',
+    'amount' => round($total / 100, 2),
+    'currency' => 'PHP',
+    'country' => 'PH',
+    'locale' => 'en',
+    'description' => 'Canteen Hub order ' . $order->order_number,
+    'customer' => [
+        'reference_id' => (string) $user->id,
+        'email' => $user->email,
+        'given_names' => $user->name,
+    ],
+    'items' => $items,
+    'success_return_url' => $frontendUrl . '/payment/status?result=success',
+    'cancel_return_url' => $frontendUrl . '/payment/status?result=cancelled',
+]);
 
-                        'quantity' => $item->quantity,
-                    ];
-                }
-            )->values()->all();
-
-            $session = $xendit->createPaymentSession([
-                'reference_id' => (string) $order->id,
-
-                'session_type' => 'PAY',
-
-                'mode' => 'PAYMENT_LINK',
-
-                'amount' => round($total / 100, 2),
-
-                'currency' => 'PHP',
-
-                'country' => 'PH',
-
-                'locale' => 'en',
-
-                'description' =>
-                    'Canteen Hub order ' .
-                    $order->order_number,
-
-                'customer' => [
-                    'reference_id' =>
-                        'customer-' .
-                        $user->id .
-                        '-' .
-                        $order->id,
-
-                    'type' => 'INDIVIDUAL',
-
-                    'email' => $user->email,
-
-                    'individual_detail' => [
-                        'given_names' =>
-                            mb_substr($user->name, 0, 80),
-
-                        'surname' => 'Customer',
-                    ],
-                ],
-
-                'items' => $items,
-            ]);
 
             $sessionId =
                 $session['payment_session_id'] ?? null;

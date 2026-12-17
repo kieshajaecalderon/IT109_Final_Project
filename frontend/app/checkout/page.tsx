@@ -80,8 +80,15 @@ function saveLocalAddresses(addresses: ApiAddress[]) {
 }
 
 async function fetchPsgcOptions(path: string): Promise<PsgcOption[]> {
+  const baseUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, "");
+
+  if (!baseUrl) {
+    throw new Error("API URL is not configured.");
+  }
+
+  const cleanPath = path.replace(/^\/+|\/+$/g, "");
   const response = await fetch(
-    `https://psgc.gitlab.io/api/${path}`,
+    `${baseUrl}/api/v1/psgc/${cleanPath}`,
     {
       headers: {
         Accept: "application/json",
@@ -93,7 +100,9 @@ async function fetchPsgcOptions(path: string): Promise<PsgcOption[]> {
     throw new Error("Unable to load Philippine address options.");
   }
 
-  return (await response.json()) as PsgcOption[];
+  const result = await response.json();
+
+  return (result.data ?? []) as PsgcOption[];
 }
 
 function formatAddress(address: ApiAddress) {
@@ -315,7 +324,7 @@ const { cart, itemCount, subtotal } = useCart();
 
     if (provinceCode) {
       await loadPsgcOptions(
-        `provinces/${encodeURIComponent(provinceCode)}/cities-municipalities/`,
+        `provinces/${encodeURIComponent(provinceCode)}/cities`,
         setCities
       );
     }
@@ -332,7 +341,7 @@ const { cart, itemCount, subtotal } = useCart();
 
     if (cityCode) {
       await loadPsgcOptions(
-        `cities-municipalities/${encodeURIComponent(cityCode)}/barangays/`,
+        `cities/${encodeURIComponent(cityCode)}/barangays`,
         setBarangays
       );
     }
