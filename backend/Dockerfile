@@ -33,7 +33,8 @@ RUN composer install \
     --no-interaction \
     --prefer-dist \
     --optimize-autoloader \
-    --no-scripts
+    --no-scripts \
+    && php artisan package:discover --ansi
 
 # Ensure Laravel storage and cache directories are writable
 RUN mkdir -p storage/framework/cache \
