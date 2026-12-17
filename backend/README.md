@@ -1,247 +1,146 @@
-# Canteen Hub API
+# Canteen Hub — Backend API
 
-**IT 109 – Final Project**
+Laravel REST API for the IT 109 Project Idea 5: **Multi-Canteen Order & Student Delivery Hub**.
 
-A RESTful backend API for Canteen Hub, a canteen ordering and management system designed to connect customers with campus canteens.
+This package is the backend extracted from the supplied Canteen Hub repository and extended with order checkout, Xendit sandbox payment sessions/webhooks, delivery workflows, admin reporting, Google OAuth routes, Supabase PostgreSQL/Storage configuration, and backend integration documentation.
 
-## Project Overview
+## Stack
 
-Canteen Hub allows users to browse canteens, explore available menu items, manage shopping carts, and prepare orders through a centralized platform.
-
-This repository contains the backend implementation, built with Laravel. It provides API endpoints for authentication, user profiles, addresses, canteens, menu items, and shopping cart management.
-
-## Technology Stack
-
-| Technology | Purpose |
+| Layer | Technology |
 |---|---|
-| PHP | Backend programming language |
-| Laravel | Backend framework |
-| MySQL | Relational database |
-| Laravel Sanctum | API token authentication |
-| Laravel Socialite | Google OAuth integration |
-| Google OAuth 2.0 | User authentication |
-| REST API | Frontend-backend communication |
+| API | Laravel 13 / PHP 8.3+ |
+| Authentication | Google OAuth 2.0 (Laravel Socialite) + Laravel Sanctum bearer tokens |
+| Database | Supabase PostgreSQL |
+| Object storage | Supabase Storage via S3-compatible Flysystem |
+| Cache | Laravel Cache (database locally; Redis/Upstash in deployment) |
+| Payment | Xendit Payment Sessions (sandbox/test credentials only) |
+| Address data | PSGC Cloud API |
+| Email | Gmail SMTP with Google App Password |
+| CAPTCHA | Cloudflare Turnstile verification hook on registration/login |
 
-## Implemented Features
+## Included modules
 
-### 1. Authentication
-- Google OAuth 2.0 authentication
-- Laravel Sanctum personal access tokens
-- Authentication code exchange
-- Protected API routes
-- Authenticated user information
+- Google OAuth sign-in and one-time code exchange; customer role is assigned on first sign-in.
+- Email/password registration and login endpoints, logout, role lookup.
+- User profile and address CRUD; PSGC cascading geographic data.
+- Public canteen discovery and canteen detail; vendor/admin canteen management.
+- Menu item CRUD, availability and image upload to Supabase Storage.
+- Canteen logo and cover image uploads to Supabase Storage; PSGC location codes and resolved names are persisted for user addresses.
+- Multi-canteen carts with server-side price snapshots.
+- Checkout creates an order and Xendit hosted payment session; amounts are PHP centavos.
+- Payment status, server-side sync, cancellation and idempotent Xendit webhook processing.
+- Customer order history; vendor order preparation/ready status updates.
+- Runner job board, atomic claim and delivery completion.
+- Admin dashboard metrics, user role assignment, payout listing and payout status updates.
+- Rate limiting, role middleware, ownership checks, validation, ORM queries and environment-only secrets.
 
-### 2. User Management
-- User profile retrieval and management
-- User profile information
-- Address management
+## Quick start
 
-### 3. Geographic Data
-- Philippine region information
-- Province information
-- City and municipality information
-- Barangay information
-- Geographic address selection
-
-### 4. Canteen Management
-- Canteen categories
-- Canteen listing
-- Canteen information retrieval
-- Canteen management endpoints
-
-### 5. Menu Management
-- Menu item listing
-- Menu item creation and management
-- Menu item details
-- Availability management
-- Pricing and preparation time information
-
-### 6. Shopping Cart
-- Cart retrieval
-- Add items to cart
-- Cart item management
-- Quantity management
-
-## Requirements
-
-Before installing the project, make sure you have:
-
-- PHP 8.2 or later (compatible with the installed Laravel version)
-- Composer
-- MySQL
-- Git
-- Node.js and npm (only if frontend assets are needed)
-
-## Installation Guide
-
-### 1. Clone the repository
+Requirements: PHP 8.3+, Composer, PostgreSQL access (Supabase), and the PHP `pdo_pgsql`, `openssl`, `curl`, `mbstring`, `fileinfo` extensions.
 
 ```bash
-git clone https://github.com/kieshajaecalderon/IT109_Final_Project.git
-```
-
-### 2. Navigate to the backend directory
-
-```bash
-cd IT109_Final_Project
-```
-
-If the repository contains the Laravel backend at its root, continue with the next step.
-
-### 3. Install dependencies
-
-```bash
+cd CanteenHub_Backend
 composer install
-```
-
-### 4. Create the environment file
-
-```bash
 cp .env.example .env
-```
-
-On Windows Command Prompt, you can use:
-
-```cmd
-copy .env.example .env
-```
-
-### 5. Generate the application key
-
-```bash
 php artisan key:generate
 ```
 
-### 6. Configure the database
-
-Update your `.env` file with your local MySQL database credentials.
-
-```env
-DB_CONNECTION=mysql
-DB_HOST=127.0.0.1
-DB_PORT=3306
-DB_DATABASE=canteen_hub
-DB_USERNAME=root
-DB_PASSWORD=
-```
-
-Create the database in MySQL before running migrations.
-
-### 7. Configure Google OAuth
-
-Set up your Google OAuth credentials in the Google Cloud Console.
-
-Configure the required environment variables in `.env` according to the project's authentication configuration.
-
-**Important:** Never commit `.env` or expose Google OAuth client secrets, application keys, or access tokens.
-
-### 8. Run database migrations
+1. Create a Supabase project using the free tier. Copy its PostgreSQL connection details into `DB_*`.
+2. In Supabase Storage, create a bucket named `canteen-hub`. Create S3 credentials in Storage settings and fill `SUPABASE_STORAGE_*`.
+3. Create a Google OAuth Web client. Set the callback URL to `http://localhost:8000/api/v1/auth/google/callback`; set the same authorized frontend origin used by the browser.
+4. Configure Xendit sandbox credentials and register `https://YOUR_PUBLIC_TUNNEL/api/v1/webhooks/xendit` for `payment_session.completed` and `payment_session.expired`. Localhost is not reachable by Xendit; use an HTTPS tunnel.
+5. Set Gmail SMTP with an App Password. Do not use the normal Google account password.
+6. Set Cloudflare Turnstile site and secret keys if CAPTCHA enforcement is required. Add the site key to the frontend public environment.
+7. Run:
 
 ```bash
 php artisan migrate
+php artisan db:seed --class=RoleSeeder
+php artisan serve --host=0.0.0.0 --port=8000
 ```
 
-### 9. Start the Laravel development server
+API base URL: `http://localhost:8000/api/v1`
 
-```bash
-php artisan serve
+## Environment variables
+
+See `.env.example`. Never commit `.env`, OAuth secrets, Xendit secret keys, Supabase S3 secrets, Gmail App Passwords, or webhook tokens. The example file contains placeholders only.
+
+## Frontend connection
+
+The supplied Next.js frontend uses `NEXT_PUBLIC_API_URL` as the API origin, for example:
+
+```dotenv
+NEXT_PUBLIC_API_URL=http://localhost:8000
 ```
 
-The backend API will be available at:
-
-```text
-http://localhost:8000
-```
-
-## API Information
-
-**Base URL:**
-
-```text
-http://localhost:8000/api/v1
-```
-
-### Main API Modules
-
-| Module | Description |
-|---|---|
-| Authentication | Google OAuth and Sanctum authentication |
-| User | Authenticated user information |
-| Profiles | User profile management |
-| Addresses | User address management |
-| Geographic Data | Philippine geographic information |
-| Categories | Canteen category management |
-| Canteens | Canteen information and management |
-| Menu Items | Menu item management |
-| Cart | Shopping cart and cart item management |
-
-For the exact HTTP methods, route paths, request parameters, and response formats, refer to the Laravel route definitions in `routes/api.php`.
-
-## API Testing
-
-You can test the API using:
-
-- Postman
-- Insomnia
-- cURL
-- Browser (for accessible GET endpoints)
-
-Example:
-
-```bash
-curl http://localhost:8000/api/v1/canteens
-```
-
-For protected endpoints, include the Sanctum bearer token:
+The login button redirects to `/api/v1/auth/google`; the callback page posts the one-time code to `/api/v1/auth/google/exchange`. Authenticated API requests must send:
 
 ```http
-Authorization: Bearer YOUR_ACCESS_TOKEN
+Authorization: Bearer YOUR_SANCTUM_TOKEN
 Accept: application/json
 ```
 
-## Git Branching Strategy
+The backend returns JSON with a consistent `message` and/or `data` property. Refer to `docs/API_REFERENCE.md` for endpoint contracts and `docs/FRONTEND_INTEGRATION.md` for screen-to-endpoint mapping.
 
-The project uses the following branches:
+## Xendit checkout flow
 
-| Branch | Purpose |
-|---|---|
-| `main` | Stable production-ready version |
-| `develop` | Main integration branch |
-| `backend` | Backend API development |
+1. Customer submits `cart_id`, `address_id`, optional delivery fee (500–1000 centavos) and notes to `POST /checkout`.
+2. Backend reloads menu prices from PostgreSQL and computes totals. Browser-provided prices are never trusted.
+3. Backend creates a `pending_payment` order and a Xendit hosted Payment Session.
+4. Frontend redirects the browser to the returned `checkout_url`.
+5. Xendit calls the public webhook. Backend verifies `x-callback-token`, fetches the session directly from Xendit, and checks status, amount and order reference.
+6. A unique event record prevents duplicate webhook settlement. Only then is payment completed and the order marked `paid`; a delivery job is made available after the vendor marks the order ready.
 
-New features should be developed in separate feature branches and integrated into `develop` through Pull Requests.
+The frontend must not mark an order as paid based on the return URL. Use `GET /payments/{orderId}` or `POST /payments/{orderId}/sync`.
 
-## Project Structure
+## Order state machine
 
-```text
-canteen-hub-api/
-├── app/
-│   ├── Http/
-│   │   ├── Controllers/
-│   │   └── Middleware/
-│   └── Models/
-├── bootstrap/
-├── config/
-├── database/
-│   ├── migrations/
-│   ├── seeders/
-│   └── factories/
-├── routes/
-│   ├── api.php
-│   └── web.php
-├── storage/
-├── tests/
-├── .env.example
-├── composer.json
-└── README.md
+`pending_payment → paid → preparing → ready_for_pickup → out_for_delivery → delivered`
+
+Cancellation is available for an order still awaiting payment. No GPS tracking or route mapping is implemented, consistent with the assignment scope.
+
+## Tests and quality checks
+
+```bash
+php artisan test
+php artisan route:list --path=api/v1
+php artisan migrate:status
 ```
 
-## Development Team
+The package includes the original project tests. Configure a disposable test database before running tests. Run a sandbox end-to-end payment test using a publicly reachable webhook tunnel before claiming that the Xendit integration is operational.
 
-**Course:** IT 109
+## Important assignment alignment
 
-**Project:** Canteen Hub – Final Project
+The IT 109 project brief lists **PayMongo Sandbox** as its standard online-payment integration, while the separate project guide supplied with the repository requests **Xendit**. This backend implements Xendit as specifically requested. If the instructor requires strict compliance with the written brief, PayMongo must be added or Xendit replaced before final evaluation.
 
-## License
+## First administrator and vendor onboarding
 
-This project was developed for academic purposes as part of the IT 109 Final Project.
+The first Google sign-in is assigned `customer`. Promote the designated project administrator once, using Laravel Tinker:
+
+```bash
+php artisan tinker
+$user = App\\Models\\User::where('email', 'YOUR_ADMIN_EMAIL')->firstOrFail();
+$role = App\\Models\\Role::where('name', 'admin')->firstOrFail();
+$user->roles()->syncWithoutDetaching([$role->id]);
+```
+
+After that, the admin can attach vendor accounts to canteens using `POST /api/v1/admin/canteen-members`. Do not expose role assignment controls to non-admin users.
+
+## Project roles
+
+- `customer`: browse canteens, manage profile/address/cart, checkout, view/cancel eligible orders.
+- `vendor`: manage assigned canteen menus and update order preparation status.
+- `runner`: claim ready delivery jobs and mark deliveries completed.
+- `admin`: onboard/manage canteens, manage user roles, view reports and record payout status.
+
+## Security notes
+
+- Sanctum bearer token authentication on private endpoints.
+- Role middleware on runner/admin routes and ownership checks in customer/vendor operations.
+- Request validation and regular expressions on user inputs.
+- Eloquent ORM for parameterized database operations.
+- Rate limits on sign-in, registration, checkout, payment sync/cancel and webhook routes.
+- Xendit callback token comparison uses `hash_equals`; payment settlement re-checks Xendit's API.
+- Supabase Storage stores uploaded files; database stores the object URL.
+- Configure Turnstile keys to enforce backend CAPTCHA verification. If keys are blank, CAPTCHA is intentionally bypassed for local development only.
+- Frontend must render user-entered strings as text; never inject untrusted HTML.

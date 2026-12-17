@@ -20,6 +20,14 @@ class Payment extends Model
         'status',
         'checkout_url',
         'paid_at',
+        'xendit_session_id',
+        'xendit_payment_id',
+        'expires_at',
+        'provider_response',
+    ];
+
+    protected $hidden = [
+        'provider_response',
     ];
 
     protected function casts(): array
@@ -27,6 +35,8 @@ class Payment extends Model
         return [
             'amount_centavos' => 'integer',
             'paid_at' => 'datetime',
+            'expires_at' => 'datetime',
+            'provider_response' => 'array',
         ];
     }
 
