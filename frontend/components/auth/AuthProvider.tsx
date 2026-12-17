@@ -23,7 +23,7 @@ type AuthContextType = {
   token: string | null;
   user: AuthUser | null;
   isLoading: boolean;
-  login: (token: string, user: AuthUser) => void;
+  login: (token: string, user: AuthUser, rememberMe?: boolean) => void;
   updateUser: (updates: Partial<AuthUser>) => void;
   logout: () => void;
 };
@@ -41,7 +41,10 @@ export function AuthProvider({
 
   useEffect(() => {
     try {
-      const savedAuth = localStorage.getItem(AUTH_STORAGE_KEY);
+      // A session-only login takes priority over a remembered login.
+      const savedAuth =
+        sessionStorage.getItem(AUTH_STORAGE_KEY) ??
+        localStorage.getItem(AUTH_STORAGE_KEY);
 
       if (savedAuth) {
         const parsed = JSON.parse(savedAuth);
@@ -51,27 +54,38 @@ export function AuthProvider({
           setUser(parsed.user);
         } else {
           localStorage.removeItem(AUTH_STORAGE_KEY);
+          sessionStorage.removeItem(AUTH_STORAGE_KEY);
         }
       }
     } catch {
       localStorage.removeItem(AUTH_STORAGE_KEY);
+      sessionStorage.removeItem(AUTH_STORAGE_KEY);
     } finally {
       setIsLoading(false);
     }
   }, []);
 
-  const login = useCallback((newToken: string, newUser: AuthUser) => {
-    localStorage.setItem(
-      AUTH_STORAGE_KEY,
-      JSON.stringify({
-        token: newToken,
-        user: newUser,
-      })
-    );
+  const login = useCallback(
+    (newToken: string, newUser: AuthUser, rememberMe = true) => {
+      const storage = rememberMe ? localStorage : sessionStorage;
 
-    setToken(newToken);
-    setUser(newUser);
-  }, []);
+      // Ensure only one saved session exists.
+      localStorage.removeItem(AUTH_STORAGE_KEY);
+      sessionStorage.removeItem(AUTH_STORAGE_KEY);
+
+      storage.setItem(
+        AUTH_STORAGE_KEY,
+        JSON.stringify({
+          token: newToken,
+          user: newUser,
+        })
+      );
+
+      setToken(newToken);
+      setUser(newUser);
+    },
+    []
+  );
 
   const updateUser = useCallback((updates: Partial<AuthUser>) => {
     setUser((currentUser) => {
@@ -82,13 +96,17 @@ export function AuthProvider({
         ...updates,
       };
 
-      const savedAuth = localStorage.getItem(AUTH_STORAGE_KEY);
+      const storage = sessionStorage.getItem(AUTH_STORAGE_KEY)
+        ? sessionStorage
+        : localStorage;
+
+      const savedAuth = storage.getItem(AUTH_STORAGE_KEY);
 
       if (savedAuth) {
         try {
           const parsed = JSON.parse(savedAuth);
 
-          localStorage.setItem(
+          storage.setItem(
             AUTH_STORAGE_KEY,
             JSON.stringify({
               ...parsed,
@@ -106,6 +124,7 @@ export function AuthProvider({
 
   const logout = useCallback(() => {
     localStorage.removeItem(AUTH_STORAGE_KEY);
+    sessionStorage.removeItem(AUTH_STORAGE_KEY);
     setToken(null);
     setUser(null);
   }, []);

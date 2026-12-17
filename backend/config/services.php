@@ -1,32 +1,18 @@
 <?php
-
 return [
-
-    'postmark' => [
-        'key' => env('POSTMARK_API_KEY'),
-    ],
-
-    'resend' => [
-        'key' => env('RESEND_API_KEY'),
-    ],
-
-    'ses' => [
-        'key' => env('AWS_ACCESS_KEY_ID'),
-        'secret' => env('AWS_SECRET_ACCESS_KEY'),
-        'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
-    ],
-
-    'slack' => [
-        'notifications' => [
-            'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),
-            'channel' => env('SLACK_BOT_USER_DEFAULT_CHANNEL'),
-        ],
-    ],
-
-    'google' => [
-    'client_id' => env('GOOGLE_CLIENT_ID'),
-    'client_secret' => env('GOOGLE_CLIENT_SECRET'),
-    'redirect' => env('GOOGLE_REDIRECT_URI'),
-    ],
-
+    'postmark' => ['key' => env('POSTMARK_API_KEY')],
+    'resend' => ['key' => env('RESEND_API_KEY')],
+    'ses' => ['key'=>env('AWS_ACCESS_KEY_ID'),'secret'=>env('AWS_SECRET_ACCESS_KEY'),'region'=>env('AWS_DEFAULT_REGION','us-east-1')],
+    'slack' => ['notifications'=>['bot_user_oauth_token'=>env('SLACK_BOT_USER_OAUTH_TOKEN'),'channel'=>env('SLACK_BOT_USER_DEFAULT_CHANNEL')]],
+    'google' => ['client_id'=>env('GOOGLE_CLIENT_ID'),'client_secret'=>env('GOOGLE_CLIENT_SECRET'),'redirect'=>env('GOOGLE_REDIRECT_URI')],
+    'xendit' => [
+    'secret_key' => env('XENDIT_SECRET_KEY'),
+    'callback_token' => env('XENDIT_CALLBACK_TOKEN'),
+    'base_url' => env(
+        'XENDIT_API_URL',
+        'https://api.xendit.co'
+    ),
+    'currency' => env('XENDIT_CURRENCY', 'PHP')],
+    'psgc' => ['base_url'=>env('PSGC_API_URL','https://psgc.cloud/api/v2')],
+    'turnstile' => ['site_key'=>env('TURNSTILE_SITE_KEY'),'secret_key'=>env('TURNSTILE_SECRET_KEY')],
 ];

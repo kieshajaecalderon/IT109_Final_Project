@@ -5,9 +5,9 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useCart } from "@/components/cart/CartProvider";
 import { useAuth } from "@/components/auth/AuthProvider";
-import { apiRequest } from "@/lib/api/client";
+import { apiRequest, ApiRequestError } from "@/lib/api/client";
 
-type PaymentMethod = "COD" | "GCash" | "Maya";
+type PaymentMethod = "Xendit";
 
 type PsgcOption = {
   code: string;
@@ -18,7 +18,16 @@ type ApiResponse<T> = {
   message?: string;
   data: T;
 };
-
+type CheckoutResponse = {
+  message: string;
+  data: {
+    order: {
+      id: number;
+      order_number: string;
+    };
+    checkout_url: string;
+  };
+};
 type ApiAddress = {
   id: number;
   label?: string | null;
@@ -101,7 +110,7 @@ function formatAddress(address: ApiAddress) {
 }
 
 export default function CheckoutPage() {
-  const { cart, itemCount, subtotal, clearCart } = useCart();
+const { cart, itemCount, subtotal } = useCart();
   const { token } = useAuth();
 
   const [addresses, setAddresses] = useState<ApiAddress[]>([]);
@@ -122,12 +131,12 @@ export default function CheckoutPage() {
   const [psgcError, setPsgcError] = useState("");
 
   const [paymentMethod, setPaymentMethod] =
-    useState<PaymentMethod>("COD");
+  useState<PaymentMethod>("Xendit");
 
   const [orderError, setOrderError] = useState("");
-  const [orderPlaced, setOrderPlaced] = useState(false);
+  const [isPlacingOrder, setIsPlacingOrder] = useState(false);
 
-  const deliveryFee = 20;
+  const deliveryFee = 10;
   const total = subtotal + deliveryFee;
 
   const currentAddress = addresses.find(
@@ -136,6 +145,7 @@ export default function CheckoutPage() {
 
   // Load real addresses when possible.
   // If the backend is unavailable, use browser preview addresses.
+
   const loadAddresses = useCallback(async () => {
     setAddressesLoading(true);
     setAddressError("");
@@ -151,23 +161,26 @@ export default function CheckoutPage() {
           ? response.data
           : [];
 
-        if (savedAddresses.length > 0) {
-          setAddresses(savedAddresses);
+        setAddresses(savedAddresses);
 
-          const defaultAddress = savedAddresses.find(
-            (address) => address.is_default
-          );
+        const defaultAddress = savedAddresses.find(
+          (address) => address.is_default
+        );
 
-          setSelectedAddress(
-            defaultAddress?.id ?? savedAddresses[0]?.id ?? null
-          );
-
-          setAddressesLoading(false);
-          return;
-        }
+        setSelectedAddress(
+          defaultAddress?.id ?? savedAddresses[0]?.id ?? null
+        );
       } catch {
-        // Continue with browser preview data if Laravel is unavailable.
+        setAddresses([]);
+        setSelectedAddress(null);
+        setAddressError(
+          "Unable to load your saved addresses. Please try again."
+        );
+      } finally {
+        setAddressesLoading(false);
       }
+
+      return;
     }
 
     const previewAddresses = getLocalAddresses();
@@ -337,6 +350,7 @@ export default function CheckoutPage() {
 
   // Save through Laravel when available.
   // Otherwise, save a clearly identified preview address locally.
+
   async function handleAddAddress() {
     setFormError("");
 
@@ -361,15 +375,12 @@ export default function CheckoutPage() {
     const selectedRegion = regions.find(
       (option) => option.code === addressForm.regionCode
     );
-
     const selectedProvince = provinces.find(
       (option) => option.code === addressForm.provinceCode
     );
-
     const selectedCity = cities.find(
       (option) => option.code === addressForm.cityCode
     );
-
     const selectedBarangay = barangays.find(
       (option) => option.code === addressForm.barangayCode
     );
@@ -394,65 +405,62 @@ export default function CheckoutPage() {
 
     try {
       if (token) {
-        try {
-          const payload = {
-            label: addressForm.label,
-            recipient_name: newAddress.recipient_name,
-            phone_number: newAddress.phone_number,
-            region_code: newAddress.region_code,
-            province_code: newAddress.province_code,
-            city_code: newAddress.city_code,
-            barangay_code: newAddress.barangay_code,
-            street_address: newAddress.street_address,
-            postal_code: newAddress.postal_code,
-            is_default: newAddress.is_default,
-          };
+        const payload = {
+          label: addressForm.label,
+          recipient_name: newAddress.recipient_name,
+          phone_number: newAddress.phone_number,
+          region_code: newAddress.region_code,
+          province_code: newAddress.province_code,
+          city_code: newAddress.city_code,
+          barangay_code: newAddress.barangay_code,
+          street_address: newAddress.street_address,
+          postal_code: newAddress.postal_code,
+          is_default: newAddress.is_default,
+        };
 
-          await apiRequest<ApiResponse<ApiAddress>>("/addresses", {
-            method: "POST",
-            token,
-            body: JSON.stringify(payload),
-          });
+        await apiRequest<ApiResponse<ApiAddress>>("/addresses", {
+          method: "POST",
+          token,
+          body: JSON.stringify(payload),
+        });
 
-          await loadAddresses();
+        await loadAddresses();
+      } else {
+        const existingAddresses = getLocalAddresses();
 
-          setAddressForm(emptyAddressForm);
-          setShowAddressForm(false);
-          setFormError("");
-          return;
-        } catch {
-          // Backend unavailable: continue with local preview storage.
-        }
+        const updatedAddresses = newAddress.is_default
+          ? existingAddresses.map((address) => ({
+              ...address,
+              is_default: false,
+            }))
+          : existingAddresses;
+
+        const nextAddresses = [...updatedAddresses, newAddress];
+
+        saveLocalAddresses(nextAddresses);
+        setAddresses(nextAddresses);
+        setSelectedAddress(newAddress.id);
       }
-
-      const existingAddresses = getLocalAddresses();
-
-      const updatedAddresses = newAddress.is_default
-        ? existingAddresses.map((address) => ({
-            ...address,
-            is_default: false,
-          }))
-        : existingAddresses;
-
-      const nextAddresses = [...updatedAddresses, newAddress];
-
-      saveLocalAddresses(nextAddresses);
-      setAddresses(nextAddresses);
-      setSelectedAddress(newAddress.id);
 
       setAddressForm(emptyAddressForm);
       setShowAddressForm(false);
       setFormError("");
-    } catch {
+    } catch (error) {
       setFormError(
-        "Unable to save your address in this browser. Please try again."
+        error instanceof Error
+          ? error.message
+          : "Unable to save your address. Please try again."
       );
     } finally {
       setIsSavingAddress(false);
     }
   }
 
+
+
   async function handleSetDefault(addressId: number) {
+    setAddressError("");
+
     if (token) {
       try {
         await apiRequest<ApiResponse<ApiAddress>>(
@@ -464,10 +472,15 @@ export default function CheckoutPage() {
         );
 
         await loadAddresses();
-        return;
-      } catch {
-        // Use local preview addresses if the backend is unavailable.
+      } catch (error) {
+        setAddressError(
+          error instanceof Error
+            ? error.message
+            : "Unable to update the default address. Please try again."
+        );
       }
+
+      return;
     }
 
     const updatedAddresses = addresses.map((address) => ({
@@ -481,91 +494,68 @@ export default function CheckoutPage() {
     setAddressError("");
   }
 
-  function handlePlaceOrder() {
-    setOrderError("");
+async function handlePlaceOrder() {
+    if (isPlacingOrder) return;
 
-    if (!cart || cart.items.length === 0) {
-      setOrderError("Your cart is empty.");
-      return;
-    }
+  setOrderError("");
 
-    if (!currentAddress) {
-      setOrderError("Please select a delivery address.");
-      return;
-    }
-
-    if (paymentMethod !== "COD") {
-      setOrderError(
-        "Online payment is not connected yet. PayMongo integration is pending."
-      );
-      return;
-    }
-
-    setOrderPlaced(true);
+  if (!token) {
+    setOrderError("Please log in before placing your order.");
+    return;
   }
 
-  if (orderPlaced) {
-    return (
-      <main className="min-h-screen bg-[#F8F7F0] px-6 py-20">
-        <div className="mx-auto max-w-xl rounded-3xl bg-white p-8 text-center shadow-sm sm:p-12">
-          <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-[#E4DFB5] text-4xl text-[#52643D]">
-            ✓
-          </div>
+  if (!cart || cart.items.length === 0) {
+    setOrderError("Your cart is empty.");
+    return;
+  }
 
-          <h1 className="mt-6 font-heading text-4xl font-semibold text-[#303522]">
-            Checkout Ready!
-          </h1>
-
-          <p className="mt-4 text-sm leading-7 text-[#626653]">
-            Your checkout demonstration is complete. No actual order
-            has been created or payment processed.
-          </p>
-
-          <div className="mt-8 rounded-2xl bg-[#F8F7F0] p-5 text-left">
-            <p className="text-xs font-bold uppercase tracking-wider text-[#718653]">
-              Order Summary
-            </p>
-
-            <div className="mt-4 flex justify-between gap-3 text-sm text-[#626653]">
-              <span>Canteen</span>
-              <span className="font-semibold text-[#303522]">
-                {cart?.canteenName}
-              </span>
-            </div>
-
-            <div className="mt-3 flex justify-between gap-3 text-sm text-[#626653]">
-              <span>Delivery To</span>
-              <span className="text-right font-semibold text-[#303522]">
-                {currentAddress?.label}
-              </span>
-            </div>
-
-            <div className="mt-3 flex justify-between text-sm text-[#626653]">
-              <span>Payment</span>
-              <span className="font-semibold text-[#303522]">
-                {paymentMethod}
-              </span>
-            </div>
-
-            <div className="mt-3 flex justify-between text-sm text-[#626653]">
-              <span>Total</span>
-              <span className="font-bold text-[#52643D]">
-                ₱{total.toFixed(2)}
-              </span>
-            </div>
-          </div>
-
-          <Link
-            href="/"
-            onClick={() => clearCart()}
-            className="mt-8 inline-flex rounded-full bg-[#52643D] px-8 py-3 text-sm font-bold text-white transition hover:bg-[#3f4e30]"
-          >
-            Back to Home
-          </Link>
-        </div>
-      </main>
+  if (!cart.cartId) {
+    setOrderError(
+      "Your cart is not synchronized with your account. Please refresh your cart."
     );
+    return;
   }
+
+  if (!currentAddress) {
+    setOrderError("Please select a delivery address.");
+    return;
+  }
+
+  try {
+    setIsPlacingOrder(true);
+    const response = await apiRequest<CheckoutResponse>("/checkout", {
+      method: "POST",
+      token,
+      body: JSON.stringify({
+        cart_id: cart.cartId,
+        address_id: currentAddress.id,
+        notes: cart.canteenMessage || null,
+      }),
+    });
+
+    if (!response.data.checkout_url) {
+      throw new Error("The server did not return a Xendit checkout URL.");
+    }
+
+    window.location.assign(response.data.checkout_url);
+      } catch (error) {
+    if (error instanceof ApiRequestError && error.status >= 500) {
+      setOrderError(
+        `${error.message} The server may already have created your order. Please do not submit again until your order status has been checked.`
+      );
+    } else {
+      setOrderError(
+        error instanceof Error
+          ? error.message
+          : "Unable to create your checkout session."
+      );
+    }
+
+    setIsPlacingOrder(false);
+  }
+}
+
+
 
   if (!cart || cart.items.length === 0) {
     return (
@@ -741,10 +731,11 @@ export default function CheckoutPage() {
                     Add a New Address
                   </h3>
 
+                                  {!token && (
                   <p className="mt-2 text-xs text-[#858875]">
-                    Preview addresses are saved in this browser until
-                    the backend is connected.
+                    Preview addresses are saved in this browser only.
                   </p>
+                )}
 
                   {formError && (
                     <p
@@ -1001,25 +992,13 @@ export default function CheckoutPage() {
               <div className="mt-6 grid gap-3 sm:grid-cols-3">
                 {(
                   [
-                    {
-                      value: "COD",
-                      title: "Cash on Delivery",
-                      detail: "Pay when your order arrives",
-                      symbol: "₱",
-                    },
-                    {
-                      value: "GCash",
-                      title: "GCash",
-                      detail: "Online payment via PayMongo",
-                      symbol: "G",
-                    },
-                    {
-                      value: "Maya",
-                      title: "Maya",
-                      detail: "Online payment via PayMongo",
-                      symbol: "M",
-                    },
-                  ] as const
+  {
+    value: "Xendit",
+    title: "Online Payment via Xendit",
+    detail: "Secure payment through Xendit's hosted checkout",
+    symbol: "X",
+  },
+] as const
                 ).map((method) => (
                   <button
                     key={method.value}
@@ -1057,12 +1036,10 @@ export default function CheckoutPage() {
                 ))}
               </div>
 
-              {paymentMethod !== "COD" && (
-                <p className="mt-4 rounded-xl bg-[#F8F7F0] p-4 text-xs leading-6 text-[#626653]">
-                  PayMongo Sandbox payment processing is not connected yet.
-                  This option is currently a frontend selection only.
-                </p>
-              )}
+          <p className="mt-4 rounded-xl bg-[#F8F7F0] p-4 text-xs leading-6 text-[#626653]">
+  You will be redirected to Xendit's secure checkout page to complete
+  your payment after placing your order.
+</p>
             </section>
 
             <section className="rounded-3xl border border-[#E8E6D9] bg-white p-6 shadow-sm md:p-8">
@@ -1173,10 +1150,12 @@ export default function CheckoutPage() {
             <button
               type="button"
               onClick={handlePlaceOrder}
-              disabled={addressesLoading || !currentAddress}
+             disabled={addressesLoading || !currentAddress || isPlacingOrder}
               className="mt-7 w-full rounded-full bg-[#52643D] px-6 py-4 text-sm font-bold text-white shadow-lg shadow-[#52643D]/15 transition hover:bg-[#3f4e30] disabled:cursor-not-allowed disabled:opacity-50"
             >
-              Place Order · ₱{total.toFixed(2)}
+            {isPlacingOrder
+  ? "Creating checkout session..."
+  : `Continue to Xendit · ₱${total.toFixed(2)}`}
             </button>
 
             <p className="mt-4 text-center text-[11px] leading-5 text-[#858875]">

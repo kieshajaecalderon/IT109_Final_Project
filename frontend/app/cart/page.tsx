@@ -151,7 +151,7 @@ export default function CartPage() {
           {/* Cart Items and Messages */}
           <section>
             {/* Canteen Information */}
-            <div className="mb-5 rounded-[1.5rem] border border-[#E9E7DC] bg-white p-5 shadow-sm">
+            <div className="mb-5 rounded-3xl border border-[#E9E7DC] bg-white p-5 shadow-sm">
               <p className="text-xs font-bold uppercase tracking-wider text-[#718653]">
                 Ordering from
               </p>
@@ -170,13 +170,23 @@ export default function CartPage() {
               {cart.items.map((item) => (
                 <article
                   key={item.id}
-                  className="flex flex-col gap-5 rounded-[1.5rem] border border-[#E9E7DC] bg-white p-5 shadow-sm transition hover:shadow-md sm:flex-row sm:items-center"
+                  className="flex flex-col gap-5  rounded-[1.5rem]border border-[#E9E7DC] bg-white p-5 shadow-sm transition hover:shadow-md sm:flex-row sm:items-center"
                 >
-                  <img
-                    src={item.image}
-                    alt={item.name}
-                    className="h-40 w-full rounded-xl bg-[#F0F1E8] object-cover sm:h-28 sm:w-32"
-                  />
+           {item.image ? (
+  <img
+    src={item.image}
+    alt={item.name}
+    className="h-40 w-full rounded-xl bg-[#F0F1E8] object-cover sm:h-28 sm:w-32"
+  />
+) : (
+  <div
+    role="img"
+    aria-label={`${item.name} image unavailable`}
+    className="flex h-40 w-full items-center justify-center rounded-xl bg-[#F0F1E8] text-sm text-[#858876] sm:h-28 sm:w-32"
+  >
+    No image available
+  </div>
+)}
 
                   <div className="min-w-0 flex-1">
                     <p className="text-xs font-bold uppercase tracking-wider text-[#718653]">
@@ -241,7 +251,7 @@ export default function CartPage() {
             {/* Customer Messages */}
             <div className="mt-10 space-y-6">
               {/* Message to Canteen */}
-              <div className="rounded-[1.5rem] border border-[#E9E7DC] bg-white p-5 shadow-sm md:p-6">
+              <div className="rounded-3xl border border-[#E9E7DC] bg-white p-5 shadow-sm md:p-6">
                 <div className="flex items-center gap-3">
                   <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#E9EDDF]">
                     <span className="text-xl" aria-hidden="true">
@@ -280,7 +290,7 @@ export default function CartPage() {
               </div>
 
               {/* Message to Runner */}
-              <div className="rounded-[1.5rem] border border-[#E9E7DC] bg-white p-5 shadow-sm md:p-6">
+              <div className="rounded-3xl border border-[#E9E7DC] bg-white p-5 shadow-sm md:p-6">
                 <div className="flex items-center gap-3">
                   <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#E9EDDF]">
                     <span className="text-xl" aria-hidden="true">
@@ -321,7 +331,7 @@ export default function CartPage() {
           </section>
 
           {/* Order Summary */}
-          <aside className="rounded-[1.5rem] border border-[#E9E7DC] bg-white p-6 shadow-sm lg:sticky lg:top-28">
+          <aside className="rounded-3xl border border-[#E9E7DC] bg-white p-6 shadow-sm lg:sticky lg:top-28">
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#718653]">
               Your Order
             </p>

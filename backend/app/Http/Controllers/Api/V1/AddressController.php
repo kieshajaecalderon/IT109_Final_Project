@@ -80,6 +80,9 @@ class AddressController extends Controller
             ], 422);
         }
 
+        // Persist the human-readable names alongside the PSGC codes.
+        $data = array_merge($data, $this->resolvePsgcNames($data));
+
         $address = DB::transaction(function () use ($user, $data) {
             $hasAddresses = $user->addresses()->exists();
 
@@ -193,6 +196,8 @@ class AddressController extends Controller
             ], 422);
         }
 
+        $data = array_merge($data, $this->resolvePsgcNames($locationData));
+
         DB::transaction(function () use ($request, $address, $data) {
             if (($data['is_default'] ?? false) === true) {
                 $request->user()->addresses()->update([
@@ -279,6 +284,50 @@ class AddressController extends Controller
             'message' => 'Default address updated successfully.',
             'data' => $user->addresses()->findOrFail($id),
         ]);
+    }
+
+    /**
+     * Resolve trusted display names from the PSGC API using the submitted codes.
+     */
+    private function resolvePsgcNames(array $data): array
+    {
+        $fetch = function (string $endpoint, string $cacheKey) {
+            return Cache::remember($cacheKey, now()->addDays(7), function () use ($endpoint) {
+                $response = Http::acceptJson()->timeout(15)->retry(2, 500)
+                    ->get('https://psgc.cloud/api/v2/' . $endpoint);
+                $response->throw();
+                return $response->json('data') ?? [];
+            });
+        };
+
+        $region = collect($fetch('regions', 'psgc_regions'))->firstWhere('code', $data['region_code']);
+        $province = null;
+        if (!empty($data['province_code'])) {
+            $province = collect($fetch(
+                "regions/{$data['region_code']}/provinces",
+                "psgc_provinces_{$data['region_code']}"
+            ))->firstWhere('code', $data['province_code']);
+        }
+        $cities = $province
+            ? $fetch("provinces/{$data['province_code']}/cities-municipalities", "psgc_cities_{$data['province_code']}")
+            : [];
+        $city = collect($cities)->firstWhere('code', $data['city_code']);
+        if (!$city) {
+            // Some NCR/locality selections may not have a province in the address form.
+            $city = collect($fetch('regions/'.$data['region_code'].'/cities-municipalities', 'psgc_region_cities_'.$data['region_code']))
+                ->firstWhere('code', $data['city_code']);
+        }
+        $barangay = collect($fetch(
+            "cities-municipalities/{$data['city_code']}/barangays",
+            "psgc_barangays_{$data['city_code']}"
+        ))->firstWhere('code', $data['barangay_code']);
+
+        return [
+            'region_name' => $region['name'] ?? null,
+            'province_name' => $province['name'] ?? null,
+            'city_name' => $city['name'] ?? null,
+            'barangay_name' => $barangay['name'] ?? null,
+        ];
     }
 
     /**

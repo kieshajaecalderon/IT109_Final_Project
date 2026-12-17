@@ -21,9 +21,13 @@ class Canteen extends Model
         'contact_number',
         'email',
         'region_code',
+        'region_name',
         'province_code',
+        'province_name',
         'city_code',
+        'city_name',
         'barangay_code',
+        'barangay_name',
         'street_address',
         'is_active',
     ];

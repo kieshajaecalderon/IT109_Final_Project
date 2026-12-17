@@ -359,7 +359,7 @@ export function CartProvider({
       setCart({
         canteenId,
         canteenName,
-        items: [{ ...item, quantity: 1 }],
+      items: [{ ...item, quantity: 1 }],
         canteenMessage: "",
         runnerMessage: "",
       });

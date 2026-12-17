@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useCart } from "@/components/cart/CartProvider";
 import { useAuth } from "@/components/auth/AuthProvider";
 
@@ -12,12 +13,22 @@ const navLinks = [
   { label: "How It Works", href: "/#how-it-works" },
 ];
 
+const dashboardRoutes: Record<string, { label: string; href: string }> = {
+  customer: { label: "Customer Dashboard", href: "/dashboard" },
+  vendor: { label: "Vendor Dashboard", href: "/vendor" },
+  runner: { label: "Runner Dashboard", href: "/runner" },
+  admin: { label: "Admin Dashboard", href: "/admin" },
+};
+
 export default function Navbar() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
   const { itemCount } = useCart();
   const { user, isLoading, logout } = useAuth();
+
+  const userRole = user?.roles?.[0]?.toLowerCase();
+  const dashboard = userRole ? dashboardRoutes[userRole] : null;
 
   useEffect(() => {
     const handleScroll = () => {
@@ -43,7 +54,7 @@ export default function Navbar() {
       >
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4 lg:px-10">
           {/* Logo */}
-          <a
+          <Link
             href="/"
             className="flex items-center gap-3"
             onClick={() => setMenuOpen(false)}
@@ -106,12 +117,12 @@ export default function Navbar() {
                 Hub
               </span>
             </span>
-          </a>
+          </Link>
 
           {/* Desktop Navigation */}
           <nav className="hidden items-center gap-8 md:flex">
             {navLinks.map((link) => (
-              <a
+              <Link
                 key={link.label}
                 href={link.href}
                 className={`text-sm font-semibold transition-colors duration-300 ${
@@ -121,14 +132,13 @@ export default function Navbar() {
                 }`}
               >
                 {link.label}
-              </a>
+              </Link>
             ))}
           </nav>
 
           {/* Desktop Buttons */}
           <div className="hidden items-center gap-3 md:flex">
-            {/* Cart Link */}
-            <a
+            <Link
               href="/cart"
               aria-label={`Shopping cart with ${itemCount} items`}
               className={`relative flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-bold transition ${
@@ -159,12 +169,24 @@ export default function Navbar() {
                   {itemCount}
                 </span>
               )}
-            </a>
+            </Link>
 
-            {/* Authentication Buttons */}
             {!isLoading &&
               (user ? (
                 <>
+                  {dashboard && (
+                    <Link
+                      href={dashboard.href}
+                      className={`rounded-full px-4 py-2.5 text-sm font-bold transition ${
+                        isScrolled
+                          ? "bg-white/10 text-white hover:bg-white/20"
+                          : "bg-[#E4DFB5]/40 text-[#52643D] hover:bg-[#E4DFB5]"
+                      }`}
+                    >
+                      Dashboard
+                    </Link>
+                  )}
+
                   <span
                     className={`max-w-40 truncate text-sm font-semibold ${textColor}`}
                   >
@@ -185,7 +207,7 @@ export default function Navbar() {
                 </>
               ) : (
                 <>
-                  <a
+                  <Link
                     href="/login"
                     className={`rounded-full px-5 py-2.5 text-sm font-bold transition ${
                       isScrolled
@@ -194,9 +216,9 @@ export default function Navbar() {
                     }`}
                   >
                     Log In
-                  </a>
+                  </Link>
 
-                  <a
+                  <Link
                     href="/register"
                     className={`rounded-full px-5 py-2.5 text-sm font-bold transition ${
                       isScrolled
@@ -205,7 +227,7 @@ export default function Navbar() {
                     }`}
                   >
                     Get Started
-                  </a>
+                  </Link>
                 </>
               ))}
           </div>
@@ -260,7 +282,7 @@ export default function Navbar() {
             className="absolute inset-0 bg-black/40"
           />
 
-          <aside className="absolute bottom-0 right-0 top-[72px] flex w-[80%] max-w-sm flex-col bg-[#52643D] p-7 shadow-2xl">
+<aside className="absolute bottom-0 right-0 top-18 flex w-[80%] max-w-sm flex-col bg-[#52643D] p-7 shadow-2xl">
             <div className="mb-8 border-b border-white/20 pb-6">
               <p className="font-heading text-3xl font-semibold text-white">
                 Explore CanteenHub
@@ -272,18 +294,27 @@ export default function Navbar() {
 
             <nav className="flex flex-col gap-2">
               {navLinks.map((link) => (
-                <a
+                <Link
                   key={link.label}
                   href={link.href}
                   onClick={() => setMenuOpen(false)}
                   className="rounded-xl px-4 py-4 text-base font-semibold text-white transition hover:bg-white/10 hover:text-[#E4DFB5]"
                 >
                   {link.label}
-                </a>
+                </Link>
               ))}
 
-              {/* Mobile Cart Link */}
-              <a
+              {user && dashboard && (
+                <Link
+                  href={dashboard.href}
+                  onClick={() => setMenuOpen(false)}
+                  className="rounded-xl bg-white/10 px-4 py-4 text-base font-bold text-[#FBE8CE] transition hover:bg-white/20"
+                >
+                  {dashboard.label}
+                </Link>
+              )}
+
+              <Link
                 href="/cart"
                 onClick={() => setMenuOpen(false)}
                 className="flex items-center justify-between rounded-xl px-4 py-4 text-base font-semibold text-white transition hover:bg-white/10 hover:text-[#E4DFB5]"
@@ -293,10 +324,9 @@ export default function Navbar() {
                 <span className="rounded-full bg-[#FBE8CE] px-3 py-1 text-xs font-extrabold text-[#52643D]">
                   {itemCount}
                 </span>
-              </a>
+              </Link>
             </nav>
 
-            {/* Mobile Authentication Buttons */}
             <div className="mt-auto flex flex-col gap-3 border-t border-white/20 pt-6">
               {!isLoading &&
                 (user ? (
@@ -318,21 +348,21 @@ export default function Navbar() {
                   </>
                 ) : (
                   <>
-                    <a
+                    <Link
                       href="/login"
                       onClick={() => setMenuOpen(false)}
                       className="rounded-full border border-white/40 px-6 py-3 text-center text-sm font-bold text-white transition hover:bg-white/10"
                     >
                       Log In
-                    </a>
+                    </Link>
 
-                    <a
+                    <Link
                       href="/register"
                       onClick={() => setMenuOpen(false)}
                       className="rounded-full bg-[#FBE8CE] px-6 py-3 text-center text-sm font-bold text-[#52643D] transition hover:bg-white"
                     >
                       Get Started
-                    </a>
+                    </Link>
                   </>
                 ))}
             </div>

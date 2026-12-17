@@ -13,8 +13,7 @@ class GoogleAuthController extends Controller
 {
     public function redirect()
     {
-        return Socialite::driver('google')
-            ->redirect();
+        return Socialite::driver('google')->redirect();
     }
 
     public function callback()
@@ -71,10 +70,7 @@ class GoogleAuthController extends Controller
             now()->addMinutes(2)
         );
 
-        return redirect(
-            rtrim(config('app.frontend_url'), '/') .
-            '/auth/callback?code=' . urlencode($code)
-        );
+        return redirect(rtrim(config('app.frontend_url'), '/') . '/auth/callback?code=' . urlencode($code));
     }
 
     public function exchange(\Illuminate\Http\Request $request)
@@ -100,6 +96,11 @@ class GoogleAuthController extends Controller
             return response()->json([
                 'message' => 'User account not found.',
             ], 404);
+        }
+
+        if ($user->roles()->count() === 0) {
+            $role = Role::firstOrCreate(['name' => 'customer']);
+            $user->roles()->syncWithoutDetaching([$role->id]);
         }
 
         // Generate a Sanctum personal access token.
