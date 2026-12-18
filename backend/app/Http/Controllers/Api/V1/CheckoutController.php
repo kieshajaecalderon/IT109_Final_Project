@@ -258,8 +258,11 @@ $session = $xendit->createPaymentSession([
     'description' => 'Canteen Hub order ' . $order->order_number,
     'customer' => [
         'reference_id' => (string) $user->id,
+        'type' => 'INDIVIDUAL',
         'email' => $user->email,
-        'given_names' => $user->name,
+        'individual_detail' => [
+            'given_names' => $user->name,
+        ],
     ],
     'items' => $items,
     'success_return_url' => $frontendUrl . '/payment/status?result=success',
