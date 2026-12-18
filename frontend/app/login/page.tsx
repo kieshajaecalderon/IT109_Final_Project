@@ -80,7 +80,7 @@ export default function LoginPage() {
       return;
     }
 
-    window.location.href = `${API_BASE_URL.replace(/\/+$/, "")}/auth/google`;
+    window.location.href = `${API_BASE_URL.replace(/\/+$/, "")}/api/v1/auth/google`;
   };
 
   return (
