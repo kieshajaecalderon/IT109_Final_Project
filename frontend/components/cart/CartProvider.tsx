@@ -241,34 +241,54 @@ export function CartProvider({
   }, [isLoaded, authLoading, token, syncAttempt]);
 
 
-  // Refresh the active cart from Laravel.
+  // Refresh the active cart from Laravel while preserving existing images.
   const refreshServerCart = useCallback(
-    async (preferredCanteenId: string) => {
-      if (!token) return;
+  async (preferredCanteenId: string) => {
+    if (!token) return;
 
-      const authToken = token;
-      const serverCarts = await getServerCarts(authToken);
+    const authToken = token;
+    const serverCarts = await getServerCarts(authToken);
 
-      const matchingCart = serverCarts.find(
-        (serverCart) =>
-          String(serverCart.canteen.id) === preferredCanteenId
-      );
+    const matchingCart = serverCarts.find(
+      (serverCart) =>
+        String(serverCart.canteen.id) === preferredCanteenId
+    );
 
-      if (matchingCart) {
-        setCart((currentCart) => ({
-          ...mapApiCart(matchingCart),
-          canteenMessage:
-            currentCart?.canteenMessage ?? "",
-          runnerMessage:
-            currentCart?.runnerMessage ?? "",
-        }));
-      } else {
-        setCart(null);
-      }
-    },
-    [token]
-  );
+    if (!matchingCart) {
+      setCart(null);
+      return;
+    }
 
+    const refreshedCart = mapApiCart(matchingCart);
+
+    setCart((currentCart) => {
+      const previousItems = currentCart?.items ?? [];
+
+      return {
+        ...refreshedCart,
+        items: refreshedCart.items.map((serverItem) => {
+          const existingItem = previousItems.find(
+            (previousItem) =>
+              previousItem.id === serverItem.id
+          );
+
+          return {
+            ...serverItem,
+            image:
+              serverItem.image?.trim() ||
+              existingItem?.image?.trim() ||
+              "",
+          };
+        }),
+        canteenMessage:
+          currentCart?.canteenMessage ?? "",
+        runnerMessage:
+          currentCart?.runnerMessage ?? "",
+      };
+    });
+  },
+  [token]
+);
   // Add a menu item.
   const addItem = useCallback(
     (
