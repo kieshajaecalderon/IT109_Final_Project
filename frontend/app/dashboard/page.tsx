@@ -2,16 +2,109 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { useCart } from "@/components/cart/CartProvider";
 import RoleGuard from "@/components/auth/RoleGuard";
+import { useAuth } from "@/components/auth/AuthProvider";
+import { apiRequest } from "@/lib/api/client";
+
+type Order = {
+  id: number;
+  order_number: string;
+  status: string;
+  total_centavos: number;
+  created_at: string;
+  canteen?: { name?: string } | null;
+  payment?: { status?: string } | null;
+};
+
+type OrdersResponse = {
+  data: {
+    data: Order[];
+  };
+};
+
+const activeStatuses = [
+  "pending_payment",
+  "paid",
+  "preparing",
+  "ready_for_pickup",
+  "out_for_delivery",
+];
+
+function formatCurrency(centavos: number) {
+  return new Intl.NumberFormat("en-PH", {
+    style: "currency",
+    currency: "PHP",
+  }).format((centavos || 0) / 100);
+}
+
+function formatStatus(status: string) {
+  return status.replaceAll("_", " ").replace(/\b\w/g, (char) => char.toUpperCase());
+}
 
 export default function CustomerDashboard() {
   const { itemCount } = useCart();
+  const { token, isLoading: authLoading } = useAuth();
+
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [ordersLoading, setOrdersLoading] = useState(true);
+  const [ordersError, setOrdersError] = useState("");
+
+  useEffect(() => {
+    if (authLoading) return;
+
+    if (!token) {
+      setOrders([]);
+      setOrdersLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+
+    async function loadOrders() {
+      setOrdersLoading(true);
+      setOrdersError("");
+
+      try {
+        const response = await apiRequest<OrdersResponse>("/orders", {
+          token,
+          cache: "no-store",
+        });
+
+        if (!cancelled) {
+          setOrders(response.data?.data ?? []);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setOrdersError(
+            err instanceof Error ? err.message : "Unable to load orders."
+          );
+        }
+      } finally {
+        if (!cancelled) setOrdersLoading(false);
+      }
+    }
+
+    loadOrders();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [token, authLoading]);
+
+  const activeCount = orders.filter((order) =>
+    activeStatuses.includes(order.status.toLowerCase())
+  ).length;
+
+  const completedCount = orders.filter(
+    (order) => order.status.toLowerCase() === "delivered"
+  ).length;
 
   const stats = [
-    { label: "Total Orders", value: "—" },
-    { label: "Active Orders", value: "—" },
-    { label: "Completed Orders", value: "—" },
+    { label: "Total Orders", value: orders.length },
+    { label: "Active Orders", value: activeCount },
+    { label: "Completed Orders", value: completedCount },
   ];
 
   const headingFont = {
@@ -54,7 +147,7 @@ export default function CustomerDashboard() {
               </p>
 
               <span className="mt-5 inline-block text-sm font-bold">
-                Browse Now →
+                Browse Now &rarr;
               </span>
             </Link>
 
@@ -69,7 +162,7 @@ export default function CustomerDashboard() {
               </p>
 
               <span className="mt-5 inline-block text-sm font-bold text-[#52643D]">
-                View Cart ({itemCount}) →
+                View Cart ({itemCount}) &rarr;
               </span>
             </Link>
           </section>
@@ -92,7 +185,7 @@ export default function CustomerDashboard() {
                   <p className="text-sm text-[#77796D]">{stat.label}</p>
 
                   <p className="mt-3 text-3xl font-bold text-[#52643D]">
-                    {stat.value}
+                    {ordersLoading ? "..." : stat.value}
                   </p>
                 </div>
               ))}
@@ -119,27 +212,73 @@ export default function CustomerDashboard() {
                 href="/orders"
                 className="text-sm font-bold text-[#52643D] hover:underline"
               >
-                View All Orders →
+                View All Orders &rarr;
               </Link>
             </div>
 
-            <div className="py-12 text-center">
-              <p className="text-lg font-semibold">
-                No order records available
-              </p>
+            {ordersLoading ? (
+              <div className="py-12 text-center text-sm text-[#77796D]">
+                Loading your recent orders...
+              </div>
+            ) : ordersError ? (
+              <div className="py-12 text-center">
+                <p className="font-semibold text-red-700">
+                  Unable to load recent orders
+                </p>
+                <p className="mt-2 text-sm text-[#77796D]">
+                  {ordersError}
+                </p>
+              </div>
+            ) : orders.length === 0 ? (
+              <div className="py-12 text-center">
+                <p className="text-lg font-semibold">
+                  No order records available
+                </p>
 
-              <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-[#77796D]">
-                Your recent orders will appear here once the customer order
-                management API is connected.
-              </p>
+                <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-[#77796D]">
+                  Your recent orders will appear here after you place an order.
+                </p>
 
-              <Link
-                href="/canteens"
-                className="mt-5 inline-block rounded-full bg-[#52643D] px-6 py-3 text-sm font-bold text-white transition hover:bg-[#718653]"
-              >
-                Explore Canteens
-              </Link>
-            </div>
+                <Link
+                  href="/canteens"
+                  className="mt-5 inline-block rounded-full bg-[#52643D] px-6 py-3 text-sm font-bold text-white transition hover:bg-[#718653]"
+                >
+                  Explore Canteens
+                </Link>
+              </div>
+            ) : (
+              <div className="mt-6 divide-y divide-[#E5E5D9]">
+                {orders.slice(0, 3).map((order) => (
+                  <div
+                    key={order.id}
+                    className="flex flex-wrap items-center justify-between gap-4 py-5"
+                  >
+                    <div>
+                      <p className="font-bold">{order.order_number}</p>
+
+                      <p className="mt-1 text-sm text-[#77796D]">
+                        {order.canteen?.name || "Canteen"}
+                      </p>
+
+                      <p className="mt-1 text-xs text-[#77796D]">
+                        Payment:{" "}
+                        {formatStatus(order.payment?.status || "unavailable")}
+                      </p>
+                    </div>
+
+                    <div className="text-right">
+                      <p className="font-bold text-[#52643D]">
+                        {formatCurrency(order.total_centavos)}
+                      </p>
+
+                      <span className="mt-1 inline-block rounded-full bg-[#F0F1E8] px-3 py-1 text-xs font-semibold text-[#52643D]">
+                        {formatStatus(order.status)}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </section>
         </div>
       </main>
