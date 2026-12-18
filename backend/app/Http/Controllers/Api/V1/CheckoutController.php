@@ -382,7 +382,7 @@ class CheckoutController extends Controller
             'description' =>
                 'Canteen Hub order ' . $order->order_number,
             'customer' => [
-                'reference_id' => (string) $user->id,
+                'reference_id' => 'CH-CUST-' . $user->id . '-' . (string) \Illuminate\Support\Str::uuid(),
                 'type' => 'INDIVIDUAL',
                 'email' => $user->email,
                 'individual_detail' => [
