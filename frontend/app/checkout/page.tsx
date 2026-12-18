@@ -504,50 +504,56 @@ const { cart, itemCount, subtotal } = useCart();
   }
 
 async function handlePlaceOrder() {
-    if (isPlacingOrder) return;
-
   setOrderError("");
 
   if (!token) {
-    setOrderError("Please log in before placing your order.");
+    setOrderError("Please sign in before placing your order.");
     return;
   }
 
-  if (!cart || cart.items.length === 0) {
-    setOrderError("Your cart is empty.");
-    return;
-  }
-
-  if (!cart.cartId) {
-    setOrderError(
-      "Your cart is not synchronized with your account. Please refresh your cart."
-    );
-    return;
-  }
-
-  if (!currentAddress) {
-    setOrderError("Please select a delivery address.");
+  if (!cart || !currentAddress) {
+    setOrderError("Please select a valid delivery address.");
     return;
   }
 
   try {
     setIsPlacingOrder(true);
-    const response = await apiRequest<CheckoutResponse>("/checkout", {
-      method: "POST",
-      token,
-      body: JSON.stringify({
-        cart_id: cart.cartId,
-        address_id: currentAddress.id,
-        notes: cart.canteenMessage || null,
-      }),
-    });
 
-    if (!response.data.checkout_url) {
-      throw new Error("The server did not return a Xendit checkout URL.");
+    let checkoutUrl = "";
+
+    try {
+      const response = await apiRequest<CheckoutResponse>("/checkout", {
+        method: "POST",
+        token,
+        body: JSON.stringify({
+          cart_id: cart.cartId,
+          address_id: currentAddress.id,
+          notes: cart.canteenMessage || null,
+        }),
+      });
+
+      checkoutUrl = response.data.checkout_url;
+    } catch (error) {
+      if (error instanceof ApiRequestError && error.status === 409) {
+        const existing = error.data as CheckoutResponse | null;
+        checkoutUrl = existing?.data?.checkout_url ?? "";
+
+        if (!checkoutUrl) {
+          throw new Error(error.message);
+        }
+      } else {
+        throw error;
+      }
     }
 
-    window.location.assign(response.data.checkout_url);
-      } catch (error) {
+    if (!checkoutUrl) {
+      throw new Error(
+        "The server did not return a valid Xendit checkout URL."
+      );
+    }
+
+    window.location.assign(checkoutUrl);
+  } catch (error) {
     if (error instanceof ApiRequestError && error.status >= 500) {
       setOrderError(
         `${error.message} The server may already have created your order. Please do not submit again until your order status has been checked.`
@@ -563,6 +569,7 @@ async function handlePlaceOrder() {
     setIsPlacingOrder(false);
   }
 }
+
 
 
 
@@ -1168,9 +1175,7 @@ async function handlePlaceOrder() {
             </button>
 
             <p className="mt-4 text-center text-[11px] leading-5 text-[#858875]">
-              By placing your order, you confirm that your order details
-              are correct. Order submission is currently in demonstration
-              mode.
+              You will be redirected to Xendit's secure checkout to complete your payment.
             </p>
 
             <Link

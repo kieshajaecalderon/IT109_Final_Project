@@ -13,16 +13,21 @@ type LaravelApiError = {
 export class ApiRequestError extends Error {
   status: number;
   errors?: Record<string, string[]>;
+  data?: unknown;
+  
+  
 
-  constructor(
+    constructor(
     message: string,
     status: number,
-    errors?: Record<string, string[]>
+    errors?: Record<string, string[]>,
+    data?: unknown
   ) {
     super(message);
     this.name = "ApiRequestError";
     this.status = status;
     this.errors = errors;
+    this.data = data;
   }
 }
 
@@ -124,7 +129,8 @@ export async function apiRequest<T>(
     throw new ApiRequestError(
       getErrorMessage(result, response.status),
       response.status,
-      data?.errors
+      data?.errors,
+      result
     );
   }
 
