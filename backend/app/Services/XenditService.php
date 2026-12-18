@@ -48,6 +48,7 @@ class XenditService
                 'error_code' => $response->json('error_code'),
                 'message' => $response->json('message'),
                 'errors' => $response->json('errors'),
+                'response_body' => $response->body(),
             ]);
 
             throw new RuntimeException(
